@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIXit — Issue & Task Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* ============================================================
+   FIXit v3 — Design System
+   ============================================================ */
+:root{
+  --bg:#f4f3ef;--bg2:#eceae4;--surface:#fff;
+  --border:#dddbd4;--border2:#c9c7be;
+  --navy:#1a1f36;--navy2:#252b47;--navy3:#2f3654;
+  --orange:#e85d26;--orange2:#f07040;--orange-bg:#fdf1ec;
+  --text:#1a1f36;--text2:#5a5f7a;--text3:#9096b4;
+  --open:#0d9e6e;--open-bg:#e6f8f3;
+  --prog:#2563eb;--prog-bg:#eff4ff;
+  --stuck:#d97706;--stuck-bg:#fef9ec;
+  --closed:#64748b;--closed-bg:#f1f4f8;
+  --low:#3b82f6;--low-bg:#eff6ff;
+  --med:#f59e0b;--med-bg:#fffbeb;
+  --high:#ef4444;--high-bg:#fef2f2;
+  --crit:#7f1d1d;--crit-bg:#fde8e8;
+  --gold:#f59e0b;--purple:#7c3aed;--purple-bg:#f5f3ff;
+  --r:8px;--r2:12px;--r3:16px;
+  --sh:0 2px 12px rgba(26,31,54,.07);
+  --sh2:0 8px 32px rgba(26,31,54,.14);
+  --tr:.17s ease;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:13.5px;scroll-behavior:smooth;}
+body{font-family:'Instrument Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+input,select,textarea,button{font-family:inherit;}
+button{cursor:pointer;border:none;background:none;}
+img{max-width:100%;}
+a{color:inherit;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* ══ SCREEN LAYERS ══ */
+.screen{display:none;position:fixed;inset:0;z-index:9000;}
+.screen.active{display:flex;align-items:center;justify-content:center;}
+
+/* ══ LOGIN / REGISTER / PENDING SCREENS ══ */
+.auth-bg{background:var(--navy);width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:20px;}
+.auth-card{background:var(--surface);border-radius:var(--r3);padding:36px 32px;width:100%;max-width:440px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:slideUp .3s ease;}
+.auth-logo{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-size:1.55rem;font-weight:800;color:var(--navy);margin-bottom:4px;}
+.auth-logo .lm{width:34px;height:34px;background:var(--orange);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:800;flex-shrink:0;}
+.auth-logo span{color:var(--orange);}
+.auth-sub{font-size:.78rem;color:var(--text3);margin-bottom:22px;}
+.auth-lbl{font-size:.7rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:4px;}
+.auth-inp{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--r);font-size:.88rem;color:var(--text);outline:none;transition:border-color var(--tr);margin-bottom:12px;}
+.auth-inp:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(232,93,38,.1);}
+.auth-err{font-size:.76rem;color:var(--high);margin-bottom:8px;min-height:16px;line-height:1.4;}
+.auth-btn{width:100%;padding:10px;background:var(--orange);color:#fff;border-radius:var(--r);font-size:.9rem;font-weight:700;cursor:pointer;border:none;box-shadow:0 3px 10px rgba(232,93,38,.35);transition:all var(--tr);}
+.auth-btn:hover{background:var(--orange2);transform:translateY(-1px);}
+.auth-link{font-size:.75rem;color:var(--orange);cursor:pointer;text-decoration:underline;margin-top:14px;display:inline-block;}
+.auth-link:hover{color:var(--orange2);}
+.pw-strength{height:4px;border-radius:2px;margin-top:-8px;margin-bottom:12px;background:var(--border);overflow:hidden;}
+.pw-strength-bar{height:100%;border-radius:2px;transition:width .3s,background .3s;}
+.pw-hints{font-size:.68rem;color:var(--text3);line-height:1.7;margin-bottom:12px;}
+.pw-hints span.ok{color:var(--open);}
+.pw-hints span.fail{color:var(--text3);}
+.pending-icon{font-size:2.8rem;color:var(--orange);margin-bottom:14px;text-align:center;display:block;}
+.pending-title{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;text-align:center;margin-bottom:8px;}
+.pending-msg{font-size:.82rem;color:var(--text2);text-align:center;line-height:1.6;margin-bottom:20px;}
+.status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:.75rem;font-weight:700;}
+.sp-pending{background:#fef9ec;color:var(--stuck);}
+.sp-active{background:var(--open-bg);color:var(--open);}
+.sp-suspended{background:var(--high-bg);color:var(--high);}
+.sp-hold{background:#f5f3ff;color:var(--purple);}
+.sp-expired{background:var(--crit-bg);color:var(--crit);}
+
+/* ══ HEADER ══ */
+.app-header{background:var(--navy);padding:0 20px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:0 2px 20px rgba(0,0,0,.25);}
+.logo{display:flex;align-items:center;gap:8px;font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:#fff;letter-spacing:-0.5px;}
+.logo-mark{width:26px;height:26px;background:var(--orange);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:800;}
+.logo span{color:var(--orange);}
+.header-right{display:flex;gap:5px;align-items:center;flex-wrap:nowrap;}
+.user-chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:3px 10px 3px 3px;color:rgba(255,255,255,.85);font-size:.73rem;font-weight:600;white-space:nowrap;}
+.user-av{width:20px;height:20px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.56rem;font-weight:800;flex-shrink:0;}
+.user-av.admin{background:var(--gold);color:var(--navy);}
+.notif-btn{position:relative;}
+.notif-badge{position:absolute;top:-3px;right:-3px;width:15px;height:15px;background:var(--high);color:#fff;border-radius:50%;font-size:.58rem;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--navy);}
+
+/* ══ BUTTONS ══ */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:var(--r);font-size:.77rem;font-weight:600;transition:all var(--tr);white-space:nowrap;letter-spacing:.01em;}
+.btn-primary{background:var(--orange);color:#fff;box-shadow:0 2px 8px rgba(232,93,38,.3);}
+.btn-primary:hover{background:var(--orange2);transform:translateY(-1px);}
+.btn-white{background:rgba(255,255,255,.1);color:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.15);}
+.btn-white:hover{background:rgba(255,255,255,.18);color:#fff;}
+.btn-navy{background:var(--navy2);color:rgba(255,255,255,.85);border:1px solid var(--navy3);}
+.btn-navy:hover{background:var(--navy3);color:#fff;}
+.btn-outline{background:var(--surface);color:var(--text2);border:1.5px solid var(--border);}
+.btn-outline:hover{border-color:var(--border2);color:var(--text);background:var(--bg2);}
+.btn-danger{background:var(--high-bg);color:var(--high);border:1.5px solid #fca5a5;}
+.btn-danger:hover{background:var(--high);color:#fff;}
+.btn-success{background:var(--open-bg);color:var(--open);border:1.5px solid #6ee7c7;}
+.btn-success:hover{background:var(--open);color:#fff;}
+.btn-warn{background:var(--stuck-bg);color:var(--stuck);border:1.5px solid #fcd34d;}
+.btn-warn:hover{background:var(--stuck);color:#fff;}
+.btn-purple{background:var(--purple-bg);color:var(--purple);border:1.5px solid #c4b5fd;}
+.btn-purple:hover{background:var(--purple);color:#fff;}
+.btn-sm{padding:4px 9px;font-size:.72rem;}
+.btn-xs{padding:3px 7px;font-size:.69rem;}
+.btn-icon{width:27px;height:27px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r);}
+
+/* ══ MAIN ══ */
+.main{max-width:1700px;margin:0 auto;padding:16px 18px 40px;}
+
+/* ══ BANNERS ══ */
+.access-banner{background:var(--navy2);border-radius:var(--r2);padding:8px 14px;display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:.75rem;color:rgba(255,255,255,.75);border:1px solid var(--navy3);flex-wrap:wrap;}
+.access-banner i{color:var(--orange);}
+.access-banner strong{color:#fff;}
+.access-chips{display:flex;gap:4px;flex-wrap:wrap;margin-left:2px;}
+.access-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.85);padding:2px 7px;border-radius:12px;font-size:.64rem;font-weight:700;font-family:'Syne',sans-serif;}
+.access-chip.admin{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.3);color:var(--gold);}
+.warn-banner{background:#fef9ec;border:1.5px solid #fcd34d;border-radius:var(--r2);padding:10px 14px;display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:.8rem;color:var(--stuck);}
+.warn-banner i{font-size:1rem;flex-shrink:0;}
+.warn-banner strong{color:#92400e;}
+
+/* ══ SUMMARY ══ */
+.summary-strip{display:flex;gap:9px;margin-bottom:14px;flex-wrap:wrap;}
+.stat-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r2);padding:11px 16px;display:flex;align-items:center;gap:10px;box-shadow:var(--sh);transition:transform var(--tr);}
+.stat-card:hover{transform:translateY(-2px);}
+.stat-icon{width:30px;height:30px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.stat-card.total .stat-icon{background:#f0f0ff;color:var(--navy);}
+.stat-card.open .stat-icon{background:var(--open-bg);color:var(--open);}
+.stat-card.prog .stat-icon{background:var(--prog-bg);color:var(--prog);}
+.stat-card.stuck .stat-icon{background:var(--stuck-bg);color:var(--stuck);}
+.stat-card.closed .stat-icon{background:var(--closed-bg);color:var(--closed);}
+.stat-num{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:700;line-height:1;color:var(--text);}
+.stat-label{font-size:.68rem;color:var(--text3);font-weight:500;margin-top:1px;}
+
+/* ══ TOOLBAR ══ */
+.toolbar{display:flex;gap:7px;align-items:center;margin-bottom:11px;flex-wrap:wrap;}
+.search-wrap{position:relative;flex:1;min-width:170px;max-width:260px;}
+.search-wrap i{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:10px;}
+.search-input{width:100%;padding:7px 9px 7px 25px;border:1.5px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);font-size:.82rem;outline:none;transition:border-color var(--tr);font-family:inherit;}
+.search-input:focus{border-color:var(--orange);}
+.fsel{padding:7px 9px;border:1.5px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);font-size:.8rem;outline:none;cursor:pointer;font-family:inherit;}
+.fsel:focus{border-color:var(--orange);}
+
+/* ══ TABLE ══ */
+.table-wrap{background:var(--surface);border-radius:var(--r3);border:1.5px solid var(--border);box-shadow:var(--sh);overflow:hidden;}
+.table-scroll{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:.8rem;}
+thead th{background:var(--navy);color:rgba(255,255,255,.6);padding:9px 10px;text-align:left;font-family:'Syne',sans-serif;font-weight:600;font-size:.63rem;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap;user-select:none;}
+thead th.sortable{cursor:pointer;}
+thead th.sortable:hover{color:#fff;}
+thead th .si{margin-left:3px;opacity:.3;font-size:.56rem;}
+thead th.sorted .si{opacity:1;color:var(--orange);}
+tbody tr{border-bottom:1px solid var(--border);transition:background var(--tr);animation:rowIn .2s ease both;}
+@keyframes rowIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:#fafaf8;cursor:pointer;}
+tbody td{padding:8px 10px;vertical-align:middle;}
+.tid{font-family:'Syne',sans-serif;font-size:.66rem;font-weight:700;color:var(--orange);white-space:nowrap;}
+.ttitle{font-weight:500;color:var(--text);}
+.ttitle.closed{text-decoration:line-through;color:var(--text3);}
+.owner-av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--orange-bg);color:var(--orange);font-size:.56rem;font-weight:700;text-transform:uppercase;}
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:20px;font-size:.66rem;font-weight:600;white-space:nowrap;}
+.s-open{background:var(--open-bg);color:var(--open);}
+.s-prog{background:var(--prog-bg);color:var(--prog);}
+.s-stuck{background:var(--stuck-bg);color:var(--stuck);}
+.s-closed{background:var(--closed-bg);color:var(--closed);}
+.p-low{background:var(--low-bg);color:var(--low);}
+.p-med{background:var(--med-bg);color:var(--med);}
+.p-high{background:var(--high-bg);color:var(--high);}
+.p-crit{background:var(--crit-bg);color:var(--crit);font-weight:800;}
+.region-pill{display:inline-flex;align-items:center;gap:3px;background:var(--navy);color:rgba(255,255,255,.82);padding:2px 7px;border-radius:10px;font-size:.62rem;font-weight:700;font-family:'Syne',sans-serif;white-space:nowrap;}
+.dur-badge{font-family:'Syne',sans-serif;background:var(--bg2);color:var(--text2);padding:2px 7px;border-radius:20px;font-size:.66rem;font-weight:600;white-space:nowrap;}
+.thumb-row{display:flex;gap:3px;}
+.thumb{width:24px;height:24px;object-fit:cover;border-radius:4px;cursor:pointer;border:1.5px solid var(--border);transition:transform var(--tr);}
+.thumb:hover{transform:scale(1.14);}
+.more-badge{width:24px;height:24px;border-radius:4px;background:var(--bg2);color:var(--text3);font-size:.6rem;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.row-acts{display:flex;gap:3px;opacity:0;transition:opacity var(--tr);}
+tbody tr:hover .row-acts{opacity:1;}
+.notes-short{max-width:160px;font-size:.74rem;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sync-flash{animation:syncFlash .6s ease;}
+@keyframes syncFlash{0%{background:#fffbeb;}100%{background:transparent;}}
+.empty-state{text-align:center;padding:52px 20px;color:var(--text3);}
+.empty-state i{font-size:1.8rem;opacity:.2;display:block;margin-bottom:10px;}
+
+/* ══ MODAL ══ */
+.overlay{position:fixed;inset:0;background:rgba(15,18,40,.58);backdrop-filter:blur(4px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .18s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.modal{background:var(--surface);border-radius:var(--r3);box-shadow:var(--sh2);width:100%;max-width:680px;max-height:92vh;overflow-y:auto;animation:slideUp .22s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(18px) scale(.98);}to{opacity:1;transform:none;}}
+.modal-sm{max-width:500px;}
+.modal-lg{max-width:940px;}
+.modal-xl{max-width:1100px;}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:15px 20px 12px;border-bottom:1.5px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2;}
+.modal-head h2{font-family:'Syne',sans-serif;font-size:.92rem;font-weight:700;}
+.modal-body{padding:16px 20px;}
+.modal-foot{padding:12px 20px;border-top:1.5px solid var(--border);display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:var(--surface);z-index:2;}
+
+/* ══ FORM ══ */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg.full{grid-column:1/-1;}
+.lbl{font-size:.67rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;}
+.lbl .req{color:var(--orange);margin-left:2px;}
+.finput,.fsel2,.ftarea{padding:8px 10px;border:1.5px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);font-size:.86rem;outline:none;width:100%;transition:border-color var(--tr),box-shadow var(--tr);font-family:inherit;}
+.finput:focus,.fsel2:focus,.ftarea:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(232,93,38,.1);}
+.ftarea{resize:vertical;min-height:66px;}
+.drop-zone{border:2px dashed var(--border);border-radius:var(--r);padding:14px;text-align:center;cursor:pointer;color:var(--text3);font-size:.78rem;transition:all var(--tr);}
+.drop-zone:hover,.drop-zone.over{border-color:var(--orange);background:var(--orange-bg);color:var(--orange);}
+.drop-zone i{font-size:1.1rem;display:block;margin-bottom:4px;}
+.prev-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;}
+.prev-item{position:relative;width:54px;height:54px;}
+.prev-item img{width:100%;height:100%;object-fit:cover;border-radius:6px;border:1.5px solid var(--border);}
+.prev-del{position:absolute;top:-5px;right:-5px;width:15px;height:15px;border-radius:50%;background:var(--high);color:#fff;font-size:7px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+
+/* ══ CONFIRM ══ */
+.confirm-box{background:var(--surface);border-radius:var(--r3);box-shadow:var(--sh2);width:100%;max-width:360px;padding:24px 20px;text-align:center;animation:slideUp .22s ease;}
+.confirm-box i{font-size:1.7rem;color:var(--orange);display:block;margin-bottom:9px;}
+.confirm-box h3{font-family:'Syne',sans-serif;font-size:.92rem;margin-bottom:5px;}
+.confirm-box p{font-size:.8rem;color:var(--text2);margin-bottom:16px;}
+.confirm-acts{display:flex;gap:9px;justify-content:center;}
+
+/* ══ LOG ══ */
+.log-list{list-style:none;}
+.log-item{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);}
+.log-item:last-child{border-bottom:none;}
+.log-dot{width:6px;height:6px;border-radius:50%;background:var(--orange);margin-top:5px;flex-shrink:0;}
+.log-ts{font-size:.68rem;color:var(--text3);white-space:nowrap;margin-top:1px;}
+.log-msg{font-size:.78rem;color:var(--text);}
+
+/* ══ USER MANAGER ══ */
+.urow{display:flex;align-items:flex-start;justify-content:space-between;padding:11px 13px;border:1.5px solid var(--border);border-radius:var(--r2);margin-bottom:8px;background:var(--bg);transition:background var(--tr);}
+.urow:hover{background:var(--bg2);}
+.urow-left{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;}
+.uav{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:800;flex-shrink:0;margin-top:2px;}
+.uav.admin{background:rgba(245,158,11,.2);color:var(--gold);}
+.uav.active{background:var(--open-bg);color:var(--open);}
+.uav.pending{background:var(--stuck-bg);color:var(--stuck);}
+.uav.suspended{background:var(--high-bg);color:var(--high);}
+.uav.hold{background:var(--purple-bg);color:var(--purple);}
+.uav.expired{background:var(--crit-bg);color:var(--crit);}
+.uinfo{min-width:0;}
+.uname-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.uname-txt{font-weight:600;font-size:.86rem;}
+.uemail{font-size:.7rem;color:var(--text3);margin-top:1px;}
+.urglist{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;}
+.ureg{font-size:.62rem;background:var(--bg2);padding:2px 7px;border-radius:10px;border:1px solid var(--border);color:var(--text2);}
+.urow-acts{display:flex;gap:5px;flex-wrap:wrap;align-items:flex-start;flex-shrink:0;margin-left:8px;}
+.pw-days{font-size:.67rem;font-weight:600;padding:2px 7px;border-radius:10px;}
+.pw-ok{background:var(--open-bg);color:var(--open);}
+.pw-warn{background:var(--stuck-bg);color:var(--stuck);}
+.pw-exp{background:var(--high-bg);color:var(--high);}
+
+/* ══ NOTIFICATION PANEL ══ */
+.notif-panel{position:fixed;top:58px;right:14px;width:340px;max-height:460px;overflow-y:auto;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r2);box-shadow:var(--sh2);z-index:500;animation:slideUp .2s ease;}
+.notif-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1.5px solid var(--border);font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;}
+.notif-item{display:flex;gap:9px;padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:background var(--tr);}
+.notif-item:hover{background:var(--bg);}
+.notif-item:last-child{border-bottom:none;}
+.notif-item.unread{background:#fffbeb;}
+.ni-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0;margin-top:1px;}
+.ni-icon.approval{background:var(--stuck-bg);color:var(--stuck);}
+.ni-icon.warning{background:var(--high-bg);color:var(--high);}
+.ni-icon.info{background:var(--prog-bg);color:var(--prog);}
+.ni-icon.success{background:var(--open-bg);color:var(--open);}
+.ni-txt{font-size:.78rem;color:var(--text);line-height:1.4;}
+.ni-ts{font-size:.66rem;color:var(--text3);margin-top:3px;}
+.notif-empty{text-align:center;padding:24px;font-size:.8rem;color:var(--text3);}
+
+/* ══ EMAIL PREVIEW (simulated) ══ */
+.email-preview{background:#f8faff;border:1.5px solid #c7d7f5;border-radius:var(--r2);padding:14px 16px;font-size:.8rem;line-height:1.7;}
+.email-preview .ep-from{font-size:.72rem;color:var(--text3);margin-bottom:6px;}
+.email-preview .ep-subj{font-weight:700;font-size:.88rem;color:var(--navy);margin-bottom:10px;}
+.email-preview .ep-body{color:var(--text2);}
+.email-preview .ep-sig{margin-top:10px;font-size:.72rem;color:var(--text3);border-top:1px solid #dde5f5;padding-top:8px;}
+
+/* ══ REGION ROWS ══ */
+.region-row{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border:1.5px solid var(--border);border-radius:var(--r);margin-bottom:6px;background:var(--bg);}
+.region-row:hover{background:var(--bg2);}
+.region-code-pill{font-family:'Syne',sans-serif;font-size:.64rem;font-weight:700;background:var(--navy);color:rgba(255,255,255,.82);padding:2px 7px;border-radius:10px;letter-spacing:.04em;}
+
+/* ══ TABS ══ */
+.tabs{display:flex;gap:2px;border-bottom:1.5px solid var(--border);margin-bottom:14px;}
+.tab{padding:7px 14px;font-size:.77rem;font-weight:600;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1.5px;transition:color var(--tr);}
+.tab.active{color:var(--orange);border-bottom-color:var(--orange);}
+
+/* ══ LIGHTBOX ══ */
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:3000;display:flex;align-items:center;justify-content:center;cursor:pointer;animation:fadeIn .18s ease;}
+.lightbox img{max-width:92vw;max-height:92vh;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:slideUp .2s ease;}
+.lb-close{position:fixed;top:16px;right:20px;color:rgba(255,255,255,.7);font-size:1.3rem;cursor:pointer;}
+
+/* ══ TOAST ══ */
+.toast-wrap{position:fixed;bottom:18px;right:18px;z-index:9999;display:flex;flex-direction:column;gap:7px;}
+.toast{background:var(--navy);color:#fff;padding:9px 14px;border-radius:var(--r);font-size:.78rem;font-weight:500;display:flex;align-items:center;gap:7px;box-shadow:0 4px 16px rgba(0,0,0,.25);animation:toastIn .22s ease;border-left:3px solid var(--orange);}
+@keyframes toastIn{from{opacity:0;transform:translateX(16px);}to{opacity:1;transform:none;}}
+.toast.ok{border-left-color:var(--open);}
+.toast.err{border-left-color:var(--high);}
+.toast.warn{border-left-color:var(--stuck);}
+
+.sec-head{font-family:'Syne',sans-serif;font-size:.68rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px;margin-top:2px;}
+.divider{border:none;border-top:1.5px solid var(--border);margin:14px 0;}
+
+/* ══ REAL-TIME INDICATOR ══ */
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--open);display:inline-block;margin-right:5px;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+@media(max-width:920px){.hide-md{display:none;}.form-grid{grid-template-columns:1fr;}.header-right .btn span{display:none;}.app-header{padding:0 10px;}.main{padding:10px 8px 30px;}}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 1 — LOGIN
+══════════════════════════════════════════ -->
+<div class="screen active" id="screenLogin">
+  <div class="auth-bg">
+    <div class="auth-card">
+      <div class="auth-logo"><div class="lm">F</div>FIX<span>it</span></div>
+      <div class="auth-sub">Secure Sign In — Region-Aware Issue Tracker</div>
+      <label class="auth-lbl">Email Address</label>
+      <input class="auth-inp" id="loginEmail" type="email" placeholder="your@email.com" autocomplete="email" onkeydown="if(event.key==='Enter')document.getElementById('loginPass').focus()">
+      <label class="auth-lbl">Password</label>
+      <input class="auth-inp" id="loginPass" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      <div class="auth-err" id="loginErr"></div>
+      <button class="auth-btn" onclick="doLogin()"><i class="fas fa-sign-in-alt"></i> Sign In</button>
+      <div style="text-align:center;margin-top:12px;">
+        <span style="font-size:.75rem;color:var(--text3);">New user? </span>
+        <span class="auth-link" onclick="showScreen('screenRegister')">Request Account</span>
+      </div>
+      <div style="background:var(--bg);border-radius:var(--r);padding:9px;margin-top:14px;font-size:.7rem;color:var(--text3);line-height:1.7;text-align:center;">
+        <strong style="color:var(--text2);">Super Admin:</strong> schitturi@us.mufg.jp / Admin@FIXit2024
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 2 — REGISTER
+══════════════════════════════════════════ -->
+<div class="screen" id="screenRegister">
+  <div class="auth-bg">
+    <div class="auth-card" style="max-width:480px;">
+      <div class="auth-logo"><div class="lm">F</div>FIX<span>it</span></div>
+      <div class="auth-sub">Create Account — Requires Super Admin Approval</div>
+      <div class="form-grid" style="gap:10px;margin-bottom:0;">
+        <div class="fg">
+          <label class="auth-lbl">First Name</label>
+          <input class="auth-inp" id="regFirst" placeholder="First name" style="margin-bottom:0;">
+        </div>
+        <div class="fg">
+          <label class="auth-lbl">Last Name</label>
+          <input class="auth-inp" id="regLast" placeholder="Last name" style="margin-bottom:0;">
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label class="auth-lbl">Work Email Address</label>
+        <input class="auth-inp" id="regEmail" type="email" placeholder="your.name@company.com">
+        <label class="auth-lbl">Create Password</label>
+        <input class="auth-inp" id="regPass" type="password" placeholder="Min 8 chars, upper, lower, number, symbol" oninput="checkPwStrength(this.value)" style="margin-bottom:4px;">
+        <div class="pw-strength"><div class="pw-strength-bar" id="pwBar" style="width:0%;background:var(--high);"></div></div>
+        <div class="pw-hints" id="pwHints">
+          <span id="ph-len" class="fail">✗ Min 8 characters</span> &nbsp;
+          <span id="ph-up" class="fail">✗ Uppercase</span> &nbsp;
+          <span id="ph-num" class="fail">✗ Number</span> &nbsp;
+          <span id="ph-sym" class="fail">✗ Symbol</span>
+        </div>
+        <label class="auth-lbl">Confirm Password</label>
+        <input class="auth-inp" id="regPass2" type="password" placeholder="Repeat password">
+        <label class="auth-lbl">Reason / Department</label>
+        <input class="auth-inp" id="regReason" placeholder="e.g. DevOps Engineer — HSC-Prod access needed">
+      </div>
+      <div class="auth-err" id="regErr"></div>
+      <button class="auth-btn" onclick="doRegister()"><i class="fas fa-paper-plane"></i> Submit Registration Request</button>
+      <div style="text-align:center;margin-top:10px;">
+        <span class="auth-link" onclick="showScreen('screenLogin')">← Back to Sign In</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 3 — PENDING APPROVAL
+══════════════════════════════════════════ -->
+<div class="screen" id="screenPending">
+  <div class="auth-bg">
+    <div class="auth-card" style="text-align:center;">
+      <i class="fas fa-hourglass-half pending-icon"></i>
+      <div class="pending-title" id="pendingTitle">Account Pending Approval</div>
+      <div class="pending-msg" id="pendingMsg">Your registration has been submitted.<br>An approval request has been sent to:<br><strong>schitturi@us.mufg.jp</strong><br><br>You will receive an email once your account is approved.</div>
+      <div id="pendingStatusBadge"></div>
+      <br><br>
+      <button class="auth-btn" style="width:auto;padding:9px 24px;" onclick="showScreen('screenLogin')">Back to Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCREEN 4 — CHANGE PASSWORD
+══════════════════════════════════════════ -->
+<div class="screen" id="screenChangePw">
+  <div class="auth-bg">
+    <div class="auth-card">
+      <div class="auth-logo"><div class="lm">F</div>FIX<span>it</span></div>
+      <div class="auth-sub" id="changePwReason">Password change required</div>
+      <label class="auth-lbl">New Password</label>
+      <input class="auth-inp" id="cpNewPass" type="password" placeholder="New password" oninput="checkPwStrength2(this.value)" style="margin-bottom:4px;">
+      <div class="pw-strength"><div class="pw-strength-bar" id="pwBar2" style="width:0%;background:var(--high);"></div></div>
+      <div class="pw-hints" id="pwHints2">
+        <span id="ph2-len" class="fail">✗ Min 8 characters</span> &nbsp;
+        <span id="ph2-up" class="fail">✗ Uppercase</span> &nbsp;
+        <span id="ph2-num" class="fail">✗ Number</span> &nbsp;
+        <span id="ph2-sym" class="fail">✗ Symbol</span>
+      </div>
+      <label class="auth-lbl">Confirm New Password</label>
+      <input class="auth-inp" id="cpConfPass" type="password" placeholder="Confirm password">
+      <div class="auth-err" id="cpErr"></div>
+      <button class="auth-btn" onclick="doChangePw()"><i class="fas fa-key"></i> Set New Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MAIN APP SHELL
+══════════════════════════════════════════ -->
+<div id="appShell" style="display:none;">
+
+<header class="app-header">
+  <div class="logo"><div class="logo-mark">F</div>FIX<span>it</span></div>
+  <div class="header-right">
+    <button class="btn btn-primary btn-sm" onclick="openNewTask()"><i class="fas fa-plus"></i><span> New Task</span></button>
+    <button class="btn btn-white btn-sm" onclick="exportExcel()"><i class="fas fa-file-excel"></i><span> Excel</span></button>
+    <button class="btn btn-white btn-sm" onclick="exportJSON()"><i class="fas fa-download"></i></button>
+    <button class="btn btn-white btn-sm" onclick="document.getElementById('importFile').click()"><i class="fas fa-upload"></i></button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button class="btn btn-navy btn-sm" id="manageRegionsBtn" onclick="openRegions()" style="display:none;"><i class="fas fa-globe"></i><span> Regions</span></button>
+    <button class="btn btn-navy btn-sm" id="manageUsersBtn" onclick="openUsers()" style="display:none;"><i class="fas fa-users"></i><span> Users</span></button>
+    <button class="btn btn-danger btn-sm" id="resetBtn" onclick="confirmReset()" style="display:none;" title="Reset All Data"><i class="fas fa-trash-alt"></i></button>
+    <!-- Notification Bell -->
+    <button class="btn btn-white btn-sm notif-btn" onclick="toggleNotifPanel()" id="notifBtn">
+      <i class="fas fa-bell"></i>
+      <span class="notif-badge" id="notifBadge" style="display:none;">0</span>
+    </button>
+    <div class="user-chip">
+      <div class="user-av" id="userAv">?</div>
+      <span id="userLabel">—</span>
+      <span id="adminCrown" style="display:none;font-size:.55rem;color:var(--gold);margin-left:1px;"><i class="fas fa-crown"></i></span>
+    </div>
+    <button class="btn btn-white btn-sm" onclick="doLogout()" title="Sign Out"><i class="fas fa-sign-out-alt"></i></button>
+  </div>
+</header>
+
+<!-- Notification Panel -->
+<div class="notif-panel" id="notifPanel" style="display:none;">
+  <div class="notif-head">
+    <span><i class="fas fa-bell" style="color:var(--orange);margin-right:6px;"></i>Notifications</span>
+    <button class="btn btn-outline btn-xs" onclick="clearNotifs()">Clear All</button>
+  </div>
+  <div id="notifList"><div class="notif-empty"><i class="fas fa-check-circle" style="color:var(--open);margin-bottom:6px;display:block;font-size:1.4rem;"></i>All caught up!</div></div>
+</div>
+
+<main class="main">
+  <div id="warnBanner" style="display:none;"></div>
+  <div class="access-banner" id="accessBanner"></div>
+  <div class="summary-strip" id="summaryStrip"></div>
+  <div class="toolbar">
+    <div style="font-size:.72rem;color:rgba(255,255,255,.0);display:flex;align-items:center;gap:5px;">
+      <span class="sync-dot"></span><span style="color:var(--text3);font-size:.7rem;">Live sync</span>
+    </div>
+    <div class="search-wrap"><i class="fas fa-search"></i><input class="search-input" id="searchQ" placeholder="Search tasks…" oninput="renderTable()"></div>
+    <select class="fsel" id="fRegion" onchange="renderTable()"><option value="">All Regions</option></select>
+    <select class="fsel" id="fStatus" onchange="renderTable()"><option value="">All Statuses</option><option>Open</option><option>In-Progress</option><option>Stuck</option><option>Closed</option></select>
+    <select class="fsel" id="fPriority" onchange="renderTable()"><option value="">All Priorities</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select>
+  </div>
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th class="sortable" data-col="id" onclick="sortBy('id')">ID <i class="fas fa-sort si"></i></th>
+          <th class="sortable" data-col="title" onclick="sortBy('title')">Task Title <i class="fas fa-sort si"></i></th>
+          <th>Region</th><th>Owner</th>
+          <th class="sortable" data-col="status" onclick="sortBy('status')">Status <i class="fas fa-sort si"></i></th>
+          <th class="sortable" data-col="priority" onclick="sortBy('priority')">Priority <i class="fas fa-sort si"></i></th>
+          <th class="hide-md sortable" data-col="startTime" onclick="sortBy('startTime')">Start <i class="fas fa-sort si"></i></th>
+          <th class="hide-md">Closed</th><th class="hide-md">Duration</th>
+          <th class="hide-md">Notes</th><th class="hide-md">Files</th>
+          <th style="width:90px;"></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+</div><!-- /appShell -->
+
+<!-- ══ TOASTS ══ -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ══ LIGHTBOX ══ -->
+<div class="lightbox" id="lightbox" style="display:none" onclick="closeLB()">
+  <span class="lb-close"><i class="fas fa-times"></i></span>
+  <img id="lbImg" src="" alt="">
+</div>
+
+<!-- ══ TASK MODAL ══ -->
+<div class="overlay" id="taskOverlay" style="display:none" onclick="handleOvClick(event,'taskOverlay')">
+  <div class="modal">
+    <div class="modal-head"><h2 id="taskModalTitle">New Task</h2><button class="btn btn-outline btn-icon btn-sm" onclick="closeModal('taskOverlay')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="fg full"><label class="lbl">Task Title <span class="req">*</span></label><input type="text" id="f-title" class="finput" placeholder="Describe the issue…"></div>
+        <div class="fg"><label class="lbl">Region <span class="req">*</span></label><select id="f-region" class="fsel2"></select></div>
+        <div class="fg"><label class="lbl">Owner</label><input type="text" id="f-owner" class="finput" placeholder="Assignee name"></div>
+        <div class="fg"><label class="lbl">Status</label><select id="f-status" class="fsel2" onchange="handleStatusChange()"><option>Open</option><option>In-Progress</option><option>Stuck</option><option>Closed</option></select></div>
+        <div class="fg"><label class="lbl">Priority</label><select id="f-priority" class="fsel2"><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></div>
+        <div class="fg"><label class="lbl">Start Time</label><input type="datetime-local" id="f-start" class="finput"></div>
+        <div class="fg" id="closeGrp" style="display:none;"><label class="lbl">Close Time</label><input type="datetime-local" id="f-close" class="finput" oninput="refreshDurPreview()"></div>
+        <div class="fg full" id="durPrev" style="display:none;"><div style="background:var(--bg2);border-radius:var(--r);padding:8px 11px;font-size:.8rem;color:var(--text2);display:flex;align-items:center;gap:7px;"><i class="fas fa-clock" style="color:var(--orange);"></i>Duration: <strong id="durPrevTxt">—</strong></div></div>
+        <div class="fg full"><label class="lbl">Notes</label><textarea id="f-notes" class="ftarea" placeholder="Context, steps, links…"></textarea></div>
+        <div class="fg full">
+          <label class="lbl">Attachments</label>
+          <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileIn').click()" ondragover="dz_over(event)" ondragleave="dz_leave(event)" ondrop="dz_drop(event)"><i class="fas fa-cloud-upload-alt"></i>Click or drag & drop files</div>
+          <input type="file" id="fileIn" accept="image/*,application/pdf,.txt,.csv" multiple style="display:none" onchange="handleFiles(event)">
+          <div class="prev-grid" id="prevGrid"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal('taskOverlay')">Cancel</button><button class="btn btn-primary" onclick="saveTask()"><i class="fas fa-check"></i> Save Task</button></div>
+  </div>
+</div>
+
+<!-- ══ DETAIL MODAL ══ -->
+<div class="overlay" id="detailOverlay" style="display:none" onclick="handleOvClick(event,'detailOverlay')">
+  <div class="modal modal-lg">
+    <div class="modal-head"><h2 id="detailTitle">Task Detail</h2><button class="btn btn-outline btn-icon btn-sm" onclick="closeModal('detailOverlay')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body">
+      <div class="tabs"><div class="tab active" onclick="switchTab(0)" id="tab0">Details</div><div class="tab" onclick="switchTab(1)" id="tab1">Activity Log</div><div class="tab" onclick="switchTab(2)" id="tab2">Attachments</div></div>
+      <div id="tabPane0"></div><div id="tabPane1" style="display:none;"></div><div id="tabPane2" style="display:none;"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal('detailOverlay')">Close</button><button class="btn btn-primary" id="detailEditBtn"><i class="fas fa-pen"></i> Edit</button></div>
+  </div>
+</div>
+
+<!-- ══ REGION MODAL ══ -->
+<div class="overlay" id="regionOverlay" style="display:none" onclick="handleOvClick(event,'regionOverlay')">
+  <div class="modal modal-sm">
+    <div class="modal-head"><h2><i class="fas fa-globe" style="color:var(--orange);margin-right:6px;"></i>Manage Regions</h2><button class="btn btn-outline btn-icon btn-sm" onclick="closeModal('regionOverlay')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body">
+      <div class="sec-head">Add New Region</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;">
+        <div><label class="lbl" style="display:block;margin-bottom:3px;">Region Name</label><input type="text" id="newRegionName" class="finput" placeholder="e.g. Singapore-Hotscan"></div>
+        <div><label class="lbl" style="display:block;margin-bottom:3px;">Region Code</label><input type="text" id="newRegionCode" class="finput" placeholder="e.g. SGHOT" oninput="this.value=this.value.toUpperCase()"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" style="margin-bottom:18px;" onclick="addRegion()"><i class="fas fa-plus"></i> Add Region</button>
+      <div class="sec-head">Configured Regions</div>
+      <div id="regionList"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-primary" onclick="closeModal('regionOverlay')">Done</button></div>
+  </div>
+</div>
+
+<!-- ══ USER MANAGEMENT MODAL (Admin) ══ -->
+<div class="overlay" id="userOverlay" style="display:none" onclick="handleOvClick(event,'userOverlay')">
+  <div class="modal modal-xl">
+    <div class="modal-head">
+      <h2><i class="fas fa-users" style="color:var(--orange);margin-right:6px;"></i>User Management</h2>
+      <button class="btn btn-outline btn-icon btn-sm" onclick="closeModal('userOverlay')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs">
+        <div class="tab active" onclick="switchUserTab(0)" id="utab0">Pending Approval</div>
+        <div class="tab" onclick="switchUserTab(1)" id="utab1">Active Users</div>
+        <div class="tab" onclick="switchUserTab(2)" id="utab2">Suspended / Hold</div>
+        <div class="tab" onclick="switchUserTab(3)" id="utab3">Email Log</div>
+      </div>
+      <div id="utabPane0"></div>
+      <div id="utabPane1" style="display:none;"></div>
+      <div id="utabPane2" style="display:none;"></div>
+      <div id="utabPane3" style="display:none;"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-primary" onclick="closeModal('userOverlay')">Done</button></div>
+  </div>
+</div>
+
+<!-- ══ ASSIGN REGIONS MODAL ══ -->
+<div class="overlay" id="assignRegionOverlay" style="display:none" onclick="handleOvClick(event,'assignRegionOverlay')">
+  <div class="modal modal-sm">
+    <div class="modal-head"><h2>Assign Regions</h2><button class="btn btn-outline btn-icon btn-sm" onclick="closeModal('assignRegionOverlay')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body">
+      <div id="assignRegionUser" style="margin-bottom:12px;font-size:.84rem;font-weight:600;color:var(--text2);"></div>
+      <div class="sec-head">Select Accessible Regions</div>
+      <div id="assignRegionList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal('assignRegionOverlay')">Cancel</button><button class="btn btn-primary" onclick="saveAssignedRegions()">Save</button></div>
+  </div>
+</div>
+
+<!-- ══ CONFIRM MODAL ══ -->
+<div class="overlay" id="confirmOverlay" style="display:none">
+  <div class="confirm-box">
+    <i class="fas fa-exclamation-triangle"></i>
+    <h3 id="confirmTitle">Are you sure?</h3>
+    <p id="confirmMsg">This action cannot be undone.</p>
+    <div class="confirm-acts"><button class="btn btn-outline" onclick="closeModal('confirmOverlay')">Cancel</button><button class="btn btn-danger" id="confirmOk" onclick="runConfirm()">Confirm</button></div>
+  </div>
+</div>
+
+<!-- ══ EMAIL PREVIEW MODAL ══ -->
+<div class="overlay" id="emailPreviewOverlay" style="display:none" onclick="handleOvClick(event,'emailPreviewOverlay')">
+  <div class="modal modal-sm">
+    <div class="modal-head"><h2><i class="fas fa-envelope" style="color:var(--orange);margin-right:6px;"></i>Email Notification Preview</h2><button class="btn btn-outline btn-icon btn-sm" onclick="closeModal('emailPreviewOverlay')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body"><div id="emailPreviewContent"></div><div style="margin-top:12px;font-size:.72rem;color:var(--text3);background:var(--bg);padding:8px;border-radius:var(--r);"><i class="fas fa-info-circle" style="color:var(--prog);"></i> This is a simulation. In production, connect to an SMTP/mail API (SendGrid, Mailgun, etc.) to deliver real emails.</div></div>
+    <div class="modal-foot"><button class="btn btn-primary" onclick="closeModal('emailPreviewOverlay')">OK</button></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   FIXit v3 — Complete Application Logic
+   Features:
+   ✔ Email-based login / self-service registration
+   ✔ Super Admin approval workflow (schitturi@us.mufg.jp)
+   ✔ Account states: pending | active | hold | suspended
+   ✔ 90-day password expiry with 3 warning emails (at 30, 14, 7 days)
+   ✔ Password strength enforcement
+   ✔ Region-specific task IDs (CODE-FIX-001)
+   ✔ Per-user region access control
+   ✔ Real-time task sync across sessions (BroadcastChannel + localStorage)
+   ✔ In-app notification center
+   ✔ Email log (simulated preview)
+   ✔ IndexedDB for attachments
+   ============================================================ */
+
+// ══ CONSTANTS ═══════════════════════════════════════════
+const SUPER_ADMIN_EMAIL = 'schitturi@us.mufg.jp';
+const SUPER_ADMIN_NAME  = 'Sumanth Chitturi';
+const PW_EXPIRY_DAYS    = 90;
+const PW_WARN_DAYS      = [30, 14, 7]; // days before expiry to warn
+
+// ══ DEFAULT REGIONS ═════════════════════════════════════
+const DEFAULT_REGIONS = [
+  {name:'HSC-Sandbox',    code:'HSCSB'},
+  {name:'10.2 Beta',      code:'BETA102'},
+  {name:'HOF',            code:'HOF'},
+  {name:'HSC-Prod',       code:'HSCPROD'},
+  {name:'HSC-UAT1',       code:'HSCUAT1'},
+  {name:'London-Hotscan', code:'LDNHOT'},
+  {name:'MUTB-Hotscan',   code:'MUTB'},
+  {name:'Japan-Hotscan',  code:'JPHOT'},
+  {name:'CHINA-Hotscan',  code:'CNHOT'},
+  {name:'Mexico-Hotscan', code:'MXHOT'},
+];
+
+// ══ SUPER ADMIN DEFAULT ══════════════════════════════════
+const SUPER_ADMIN_DEFAULT = {
+  email: SUPER_ADMIN_EMAIL,
+  displayName: SUPER_ADMIN_NAME,
+  password: hashPw('Admin@FIXit2024'),
+  isAdmin: true,
+  status: 'active',           // active | pending | hold | suspended
+  regions: [],                // empty = all for admin
+  createdAt: new Date().toISOString(),
+  pwSetAt: new Date().toISOString(),
+  pwWarningsSent: [],         // array of days already warned
+  notifications: [],
+};
+
+// ══ STATE ════════════════════════════════════════════════
+let tasks       = [];
+let regions     = [];
+let users       = [];       // full user objects
+let regionCtrs  = {};
+let emailLog    = [];       // simulated email records
+let currentUser = null;
+let sortCol='id', sortDir=1;
+let editId=null, pendingFiles=[], confirmCb=null, detailTaskId=null, activeTab=0, activeUserTab=0;
+let assigningUserId=null;
+let notifPanelOpen=false;
+
+// ══ STORAGE KEYS ════════════════════════════════════════
+const LS_TASKS='fixit3_tasks', LS_REGIONS='fixit3_regions', LS_USERS='fixit3_users';
+const LS_CTRS='fixit3_counters', LS_EMAILLOG='fixit3_emails';
+const IDB_NAME='fixit3_db', IDB_STORE='attachments';
+
+// ══ SIMPLE HASH (for demo — not cryptographic) ════════════
+function hashPw(pw){ let h=0; for(let i=0;i<pw.length;i++){h=((h<<5)-h)+pw.charCodeAt(i);h|=0;} return 'h'+Math.abs(h).toString(36); }
+function verifyPw(raw, hashed){ return hashPw(raw)===hashed; }
+
+// ══ INDEXEDDB ════════════════════════════════════════════
+let db=null;
+function openDB(){return new Promise((res,rej)=>{const req=indexedDB.open(IDB_NAME,1);req.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains(IDB_STORE))d.createObjectStore(IDB_STORE,{keyPath:'id'});};req.onsuccess=e=>{db=e.target.result;res(db);};req.onerror=e=>rej(e);});}
+function idbPut(o){return new Promise((r,j)=>{const t=db.transaction(IDB_STORE,'readwrite');t.objectStore(IDB_STORE).put(o).onsuccess=()=>r();t.onerror=e=>j(e);});}
+function idbGet(id){return new Promise((r,j)=>{const t=db.transaction(IDB_STORE,'readonly');const req=t.objectStore(IDB_STORE).get(id);req.onsuccess=e=>r(e.target.result);req.onerror=e=>j(e);});}
+function idbDel(id){return new Promise((r,j)=>{const t=db.transaction(IDB_STORE,'readwrite');t.objectStore(IDB_STORE).delete(id).onsuccess=()=>r();t.onerror=e=>j(e);});}
+function idbClear(){return new Promise((r,j)=>{const t=db.transaction(IDB_STORE,'readwrite');t.objectStore(IDB_STORE).clear().onsuccess=()=>r();t.onerror=e=>j(e);});}
+
+// ══ BROADCAST CHANNEL (real-time cross-tab sync) ═════════
+let bc;
+function initBC(){
+  try{
+    bc=new BroadcastChannel('fixit3_sync');
+    bc.onmessage=e=>{
+      if(e.data.type==='tasks_updated'){
+        const raw=localStorage.getItem(LS_TASKS);
+        if(raw) tasks=JSON.parse(raw);
+        renderTable();renderSummary();
+        // Flash updated rows
+        if(e.data.updatedId){
+          setTimeout(()=>{
+            const rows=document.querySelectorAll('tbody tr');
+            rows.forEach(row=>{if(row.innerHTML.includes(e.data.updatedId))row.classList.add('sync-flash');});
+          },100);
+        }
+      }
+      if(e.data.type==='users_updated'){
+        const raw=localStorage.getItem(LS_USERS);
+        if(raw) users=JSON.parse(raw);
+        // If current user's status changed, re-check
+        if(currentUser){
+          const refreshed=users.find(u=>u.email===currentUser.email);
+          if(refreshed&&refreshed.status!==currentUser.status){
+            if(refreshed.status==='suspended'){alert('Your account has been suspended. You will be logged out.');doLogout();}
+            if(refreshed.status==='hold'){toast('Your account has been placed on hold by admin.','warn');}
+          }
+        }
+      }
+    };
+  }catch(e){/* Broadcast not supported */}
+}
+function broadcastTasksUpdate(updatedId){try{bc&&bc.postMessage({type:'tasks_updated',updatedId});}catch(e){}}
+function broadcastUsersUpdate(){try{bc&&bc.postMessage({type:'users_updated'});}catch(e){}}
+
+// ══ INIT ═════════════════════════════════════════════════
+async function init(){
+  await openDB();
+  // Regions
+  const rr=localStorage.getItem(LS_REGIONS);
+  regions=rr?JSON.parse(rr):DEFAULT_REGIONS.map(r=>({...r}));
+  if(!rr)localStorage.setItem(LS_REGIONS,JSON.stringify(regions));
+  // Users — seed super admin only if fresh
+  const ru=localStorage.getItem(LS_USERS);
+  users=ru?JSON.parse(ru):[{...SUPER_ADMIN_DEFAULT}];
+  if(!ru)localStorage.setItem(LS_USERS,JSON.stringify(users));
+  // Tasks
+  const rt=localStorage.getItem(LS_TASKS);
+  tasks=rt?JSON.parse(rt):[];
+  // Counters
+  const rc=localStorage.getItem(LS_CTRS);
+  regionCtrs=rc?JSON.parse(rc):{};
+  regions.forEach(r=>{if(regionCtrs[r.code]===undefined)regionCtrs[r.code]=0;});
+  // Email log
+  const rel=localStorage.getItem(LS_EMAILLOG);
+  emailLog=rel?JSON.parse(rel):[];
+  // Init broadcast channel
+  initBC();
+  // Run password expiry checks (on each load)
+  runPwExpiryChecks();
+  // Periodic check every 60s
+  setInterval(runPwExpiryChecks,60000);
+  // Periodic table refresh every 5s (for cross-tab without BroadcastChannel support)
+  setInterval(()=>{
+    if(currentUser&&document.getElementById('appShell').style.display!=='none'){
+      const raw=localStorage.getItem(LS_TASKS);
+      if(raw){const fresh=JSON.parse(raw);if(JSON.stringify(fresh)!==JSON.stringify(tasks)){tasks=fresh;renderTable();renderSummary();}}
+    }
+  },5000);
+}
+
+// ══ PERSIST ══════════════════════════════════════════════
+function save(broadcastTasks, updatedId){
+  localStorage.setItem(LS_TASKS,JSON.stringify(tasks));
+  localStorage.setItem(LS_REGIONS,JSON.stringify(regions));
+  localStorage.setItem(LS_USERS,JSON.stringify(users));
+  localStorage.setItem(LS_CTRS,JSON.stringify(regionCtrs));
+  localStorage.setItem(LS_EMAILLOG,JSON.stringify(emailLog));
+  if(broadcastTasks) broadcastTasksUpdate(updatedId||null);
+}
+function saveUsers(){
+  localStorage.setItem(LS_USERS,JSON.stringify(users));
+  broadcastUsersUpdate();
+}
+
+// ══ PASSWORD STRENGTH ════════════════════════════════════
+function pwStrength(pw){
+  const checks={len:pw.length>=8, up:/[A-Z]/.test(pw), num:/[0-9]/.test(pw), sym:/[^A-Za-z0-9]/.test(pw)};
+  const score=Object.values(checks).filter(Boolean).length;
+  return {checks,score};
+}
+function checkPwStrength(pw){
+  const {checks,score}=pwStrength(pw);
+  const colors=['var(--high)','var(--high)','var(--stuck)','var(--med)','var(--open)'];
+  const bar=document.getElementById('pwBar');
+  bar.style.width=(score/4*100)+'%';bar.style.background=colors[score];
+  const set=(id,ok)=>{ const el=document.getElementById(id); el.className=ok?'ok':'fail'; el.textContent=(ok?'✓ ':'✗ ')+el.textContent.slice(2); };
+  document.getElementById('ph-len').className=checks.len?'ok':'fail';document.getElementById('ph-len').textContent=(checks.len?'✓ ':'✗ ')+'Min 8 characters';
+  document.getElementById('ph-up').className=checks.up?'ok':'fail';document.getElementById('ph-up').textContent=(checks.up?'✓ ':'✗ ')+'Uppercase';
+  document.getElementById('ph-num').className=checks.num?'ok':'fail';document.getElementById('ph-num').textContent=(checks.num?'✓ ':'✗ ')+'Number';
+  document.getElementById('ph-sym').className=checks.sym?'ok':'fail';document.getElementById('ph-sym').textContent=(checks.sym?'✓ ':'✗ ')+'Symbol';
+}
+function checkPwStrength2(pw){
+  const {checks,score}=pwStrength(pw);
+  const colors=['var(--high)','var(--high)','var(--stuck)','var(--med)','var(--open)'];
+  const bar=document.getElementById('pwBar2');
+  bar.style.width=(score/4*100)+'%';bar.style.background=colors[score];
+  document.getElementById('ph2-len').className=checks.len?'ok':'fail';document.getElementById('ph2-len').textContent=(checks.len?'✓ ':'✗ ')+'Min 8 characters';
+  document.getElementById('ph2-up').className=checks.up?'ok':'fail';document.getElementById('ph2-up').textContent=(checks.up?'✓ ':'✗ ')+'Uppercase';
+  document.getElementById('ph2-num').className=checks.num?'ok':'fail';document.getElementById('ph2-num').textContent=(checks.num?'✓ ':'✗ ')+'Number';
+  document.getElementById('ph2-sym').className=checks.sym?'ok':'fail';document.getElementById('ph2-sym').textContent=(checks.sym?'✓ ':'✗ ')+'Symbol';
+}
+
+// ══ SCREEN SWITCHING ════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const s=document.getElementById(id); if(s)s.classList.add('active');
+  document.getElementById('appShell').style.display='none';
+}
+function showApp(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('appShell').style.display='block';
+}
+
+// ══ REGISTRATION ═════════════════════════════════════════
+function doRegister(){
+  const first=document.getElementById('regFirst').value.trim();
+  const last=document.getElementById('regLast').value.trim();
+  const email=document.getElementById('regEmail').value.trim().toLowerCase();
+  const pass=document.getElementById('regPass').value;
+  const pass2=document.getElementById('regPass2').value;
+  const reason=document.getElementById('regReason').value.trim();
+  const err=document.getElementById('regErr');
+
+  if(!first||!last){err.textContent='Please enter your full name.';return;}
+  if(!email||!email.includes('@')){err.textContent='Please enter a valid email address.';return;}
+  if(users.find(u=>u.email===email)){err.textContent='This email is already registered.';return;}
+  const {checks,score}=pwStrength(pass);
+  if(score<4){err.textContent='Password must meet all requirements.';return;}
+  if(pass!==pass2){err.textContent='Passwords do not match.';return;}
+
+  const now=new Date().toISOString();
+  const newUser={
+    email, displayName:`${first} ${last}`,
+    password:hashPw(pass),
+    isAdmin:false,
+    status:'pending',
+    regions:[],
+    createdAt:now,
+    pwSetAt:now,
+    pwWarningsSent:[],
+    reason:reason||'',
+    notifications:[],
+  };
+  users.push(newUser);
+  saveUsers();
+
+  // Simulate sending approval email to Super Admin
+  const emailHtml=buildApprovalEmail(newUser);
+  logEmail({to:SUPER_ADMIN_EMAIL,subject:`[FIXit] New Account Request — ${newUser.displayName}`,body:emailHtml,ts:now,type:'approval_request',userId:email});
+  addNotifToUser(SUPER_ADMIN_EMAIL,{type:'approval',msg:`New account request from ${newUser.displayName} (${email})`,ts:now,read:false});
+
+  // Update admin's notifications in storage
+  saveUsers();
+
+  // Show confirmation screen
+  document.getElementById('pendingTitle').textContent='Account Submitted!';
+  document.getElementById('pendingMsg').innerHTML=`Your registration has been submitted for approval.<br><br>An approval request has been sent to:<br><strong>${SUPER_ADMIN_EMAIL}</strong><br><br>You will receive an email once your account is reviewed.`;
+  document.getElementById('pendingStatusBadge').innerHTML='<span class="status-pill sp-pending"><i class="fas fa-hourglass-half"></i> Pending Approval</span>';
+  showScreen('screenPending');
+  toast('Registration submitted! Awaiting admin approval.','ok');
+}
+
+// ══ LOGIN ════════════════════════════════════════════════
+function doLogin(){
+  const email=document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginErr');
+
+  const u=users.find(x=>x.email===email);
+  if(!u||!verifyPw(pass,u.password)){err.textContent='Invalid email or password.';return;}
+
+  if(u.status==='pending'){
+    document.getElementById('pendingTitle').textContent='Account Pending Approval';
+    document.getElementById('pendingMsg').innerHTML=`Your account is awaiting approval by Super Admin.<br><strong>${SUPER_ADMIN_EMAIL}</strong><br><br>You'll be notified once approved.`;
+    document.getElementById('pendingStatusBadge').innerHTML='<span class="status-pill sp-pending"><i class="fas fa-hourglass-half"></i> Pending Approval</span>';
+    showScreen('screenPending');return;
+  }
+  if(u.status==='suspended'){err.textContent='Your account has been suspended. Contact '+SUPER_ADMIN_EMAIL;return;}
+  if(u.status==='hold'){err.textContent='Your account is on hold. Contact '+SUPER_ADMIN_EMAIL;return;}
+
+  // Check password expiry
+  const daysOld=daysSince(u.pwSetAt);
+  if(daysOld>=PW_EXPIRY_DAYS){
+    currentUser=u; // temp set for change pw flow
+    document.getElementById('changePwReason').textContent=`Your password has expired (${daysOld} days old). Please set a new password to continue.`;
+    showScreen('screenChangePw');return;
+  }
+
+  currentUser=u;
+  err.textContent='';
+  showApp();
+  applyUserUI();
+  rebuildRegionSelects();
+  renderSummary();
+  renderTable();
+  renderNotifBadge();
+  // Check pw warnings on login
+  checkPwWarnOnLogin();
+  setTimeout(loadThumbs,200);
+}
+
+function doLogout(){
+  currentUser=null;
+  showScreen('screenLogin');
+  document.getElementById('loginEmail').value='';
+  document.getElementById('loginPass').value='';
+  closeNotifPanel();
+}
+
+// ══ CHANGE PASSWORD ══════════════════════════════════════
+function doChangePw(){
+  const np=document.getElementById('cpNewPass').value;
+  const cp=document.getElementById('cpConfPass').value;
+  const err=document.getElementById('cpErr');
+  const {score}=pwStrength(np);
+  if(score<4){err.textContent='Password must meet all requirements.';return;}
+  if(np!==cp){err.textContent='Passwords do not match.';return;}
+  const idx=users.findIndex(u=>u.email===currentUser.email);
+  users[idx].password=hashPw(np);
+  users[idx].pwSetAt=new Date().toISOString();
+  users[idx].pwWarningsSent=[];
+  saveUsers();
+  currentUser=users[idx];
+  toast('Password updated successfully!','ok');
+  showApp();
+  applyUserUI();rebuildRegionSelects();renderSummary();renderTable();renderNotifBadge();
+}
+
+// ══ PW EXPIRY CHECKS ════════════════════════════════════
+function runPwExpiryChecks(){
+  const now=new Date().toISOString();
+  users.forEach((u,i)=>{
+    if(u.status!=='active'&&!u.isAdmin) return;
+    const daysOld=daysSince(u.pwSetAt);
+    const daysLeft=PW_EXPIRY_DAYS-daysOld;
+    PW_WARN_DAYS.forEach(warnDay=>{
+      if(daysLeft<=warnDay&&daysLeft>0&&!(u.pwWarningsSent||[]).includes(warnDay)){
+        // Send warning
+        const emailHtml=buildPwWarningEmail(u,daysLeft);
+        logEmail({to:u.email,subject:`[FIXit] Password Expiring in ${daysLeft} Days`,body:emailHtml,ts:now,type:'pw_warning',userId:u.email});
+        addNotifToUser(u.email,{type:'warning',msg:`Password expiring in ${daysLeft} days. Please update it soon.`,ts:now,read:false});
+        users[i].pwWarningsSent=[...(users[i].pwWarningsSent||[]),warnDay];
+        // Also notify super admin if it's warning 1 (30 days)
+        if(warnDay===30){
+          addNotifToUser(SUPER_ADMIN_EMAIL,{type:'warning',msg:`${u.displayName}'s password expires in ${daysLeft} days.`,ts:now,read:false});
+        }
+      }
+    });
+  });
+  localStorage.setItem(LS_USERS,JSON.stringify(users));
+  if(currentUser){
+    const fresh=users.find(u=>u.email===currentUser.email);
+    if(fresh) currentUser=fresh;
+    renderNotifBadge();
+  }
+}
+
+function checkPwWarnOnLogin(){
+  if(!currentUser) return;
+  const daysLeft=PW_EXPIRY_DAYS-daysSince(currentUser.pwSetAt);
+  if(daysLeft<=30&&daysLeft>0){
+    const warnEl=document.getElementById('warnBanner');
+    warnEl.style.display='flex';
+    warnEl.innerHTML=`<i class="fas fa-exclamation-triangle"></i><div><strong>Password expiring in ${daysLeft} day${daysLeft===1?'':'s'}!</strong> Please update your password soon. After ${daysLeft} days you'll be required to change it on next login.</div>`;
+  }
+}
+
+// ══ USER UI SETUP ════════════════════════════════════════
+function applyUserUI(){
+  const u=currentUser;
+  const initials=u.displayName.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('userLabel').textContent=u.displayName;
+  const av=document.getElementById('userAv');
+  av.textContent=initials;av.className='user-av'+(u.isAdmin?' admin':'');
+  document.getElementById('adminCrown').style.display=u.isAdmin?'':'none';
+  ['manageRegionsBtn','manageUsersBtn','resetBtn'].forEach(id=>{document.getElementById(id).style.display=u.isAdmin?'':'none';});
+  const banner=document.getElementById('accessBanner');
+  if(u.isAdmin){
+    banner.innerHTML=`<i class="fas fa-crown"></i><strong>Super Admin — ${u.displayName}</strong><div class="access-chips"><span class="access-chip admin">All ${regions.length} Regions</span></div>`;
+  } else {
+    const chips=u.regions.map(r=>`<span class="access-chip">${esc(r)}</span>`).join('');
+    banner.innerHTML=`<i class="fas fa-shield-halved"></i><strong>${esc(u.displayName)}</strong> — <span style="opacity:.8;">${esc(u.email)}</span><div class="access-chips">${chips||'<span style="opacity:.5">No regions assigned</span>'}</div>`;
+  }
+}
+
+function allowedRegionNames(){
+  if(!currentUser)return [];
+  return currentUser.isAdmin?regions.map(r=>r.name):currentUser.regions;
+}
+
+// ══ NOTIFICATIONS ════════════════════════════════════════
+function addNotifToUser(email,notif){
+  const idx=users.findIndex(u=>u.email===email);
+  if(idx===-1)return;
+  users[idx].notifications=[notif,...(users[idx].notifications||[])].slice(0,50);
+}
+function renderNotifBadge(){
+  if(!currentUser)return;
+  const u=users.find(x=>x.email===currentUser.email);
+  const unread=u?(u.notifications||[]).filter(n=>!n.read).length:0;
+  const badge=document.getElementById('notifBadge');
+  badge.style.display=unread>0?'flex':'none';
+  badge.textContent=unread>9?'9+':unread;
+}
+function toggleNotifPanel(){
+  notifPanelOpen=!notifPanelOpen;
+  const panel=document.getElementById('notifPanel');
+  panel.style.display=notifPanelOpen?'block':'none';
+  if(notifPanelOpen) renderNotifPanel();
+}
+function closeNotifPanel(){notifPanelOpen=false;document.getElementById('notifPanel').style.display='none';}
+function renderNotifPanel(){
+  const u=users.find(x=>x.email===currentUser.email);
+  const notifs=u?(u.notifications||[]):[];
+  if(!notifs.length){document.getElementById('notifList').innerHTML='<div class="notif-empty"><i class="fas fa-check-circle" style="color:var(--open);margin-bottom:6px;display:block;font-size:1.4rem;"></i>All caught up!</div>';return;}
+  const icons={approval:'fa-user-clock',warning:'fa-exclamation-triangle',info:'fa-info-circle',success:'fa-check-circle'};
+  const types={approval:'approval',warning:'warning',info:'info',success:'success'};
+  document.getElementById('notifList').innerHTML=notifs.map((n,i)=>`
+    <div class="notif-item${n.read?'':' unread'}" onclick="markNotifRead(${i})">
+      <div class="ni-icon ${types[n.type]||'info'}"><i class="fas ${icons[n.type]||'fa-bell'}"></i></div>
+      <div><div class="ni-txt">${esc(n.msg)}</div><div class="ni-ts">${fmtDT(n.ts)}</div></div>
+    </div>`).join('');
+}
+function markNotifRead(i){
+  const idx=users.findIndex(u=>u.email===currentUser.email);
+  if(idx>-1){users[idx].notifications[i].read=true;currentUser=users[idx];saveUsers();renderNotifBadge();renderNotifPanel();}
+}
+function clearNotifs(){
+  const idx=users.findIndex(u=>u.email===currentUser.email);
+  if(idx>-1){users[idx].notifications=[];currentUser=users[idx];saveUsers();renderNotifBadge();renderNotifPanel();}
+}
+document.addEventListener('click',e=>{
+  const panel=document.getElementById('notifPanel');
+  const btn=document.getElementById('notifBtn');
+  if(notifPanelOpen&&!panel.contains(e.target)&&!btn.contains(e.target)){closeNotifPanel();}
+});
+
+// ══ APPROVAL ACTIONS ════════════════════════════════════
+function approveUser(email){
+  const idx=users.findIndex(u=>u.email===email);
+  if(idx===-1)return;
+  users[idx].status='active';
+  users[idx].pwSetAt=new Date().toISOString(); // start 90-day clock
+  const now=new Date().toISOString();
+  // Notify user
+  const emailHtml=buildApprovedEmail(users[idx]);
+  logEmail({to:email,subject:'[FIXit] Account Approved — You can now sign in',body:emailHtml,ts:now,type:'approval_granted',userId:email});
+  addNotifToUser(email,{type:'success',msg:'Your account has been approved! You can now sign in.',ts:now,read:false});
+  addNotifToUser(SUPER_ADMIN_EMAIL,{type:'info',msg:`Account approved: ${users[idx].displayName} (${email})`,ts:now,read:false});
+  saveUsers();
+  toast(`Account approved: ${users[idx].displayName}`,'ok');
+  renderUserModal();
+  showEmailPreview(emailHtml,`Account Approved — ${users[idx].displayName}`);
+}
+
+function setUserStatus(email, newStatus){
+  const idx=users.findIndex(u=>u.email===email);
+  if(idx===-1)return;
+  const oldStatus=users[idx].status;
+  users[idx].status=newStatus;
+  const now=new Date().toISOString();
+  const labels={hold:'On Hold',suspended:'Suspended',active:'Reactivated'};
+  const emailHtml=buildStatusEmail(users[idx],newStatus);
+  logEmail({to:email,subject:`[FIXit] Account ${labels[newStatus]||newStatus}`,body:emailHtml,ts:now,type:'status_change',userId:email});
+  addNotifToUser(email,{type:newStatus==='active'?'success':'warning',msg:`Your account status changed to: ${labels[newStatus]||newStatus}`,ts:now,read:false});
+  addNotifToUser(SUPER_ADMIN_EMAIL,{type:'info',msg:`${users[idx].displayName} account set to: ${newStatus}`,ts:now,read:false});
+  saveUsers();
+  toast(`${users[idx].displayName} → ${newStatus}`,'ok');
+  renderUserModal();
+  if(newStatus!=='active') showEmailPreview(emailHtml,`Account ${labels[newStatus]}`);
+}
+
+function resetUserPw(email){
+  const u=users.find(x=>x.email===email);if(!u)return;
+  openConfirm('Force Password Reset?',`${u.displayName} will be required to set a new password on next login.`,()=>{
+    const idx=users.findIndex(x=>x.email===email);
+    // Set pw date far in past so it appears expired
+    users[idx].pwSetAt=new Date(Date.now()-(PW_EXPIRY_DAYS+1)*86400000).toISOString();
+    const now=new Date().toISOString();
+    const emailHtml=buildPwResetEmail(users[idx]);
+    logEmail({to:email,subject:'[FIXit] Password Reset Required',body:emailHtml,ts:now,type:'pw_reset',userId:email});
+    addNotifToUser(email,{type:'warning',msg:'An admin has requested you reset your password on next login.',ts:now,read:false});
+    saveUsers();toast('Password reset required on next login.','ok');renderUserModal();
+    showEmailPreview(emailHtml,'Password Reset Required');
+  },'Force Reset');
+}
+
+// ══ EMAIL BUILDERS ════════════════════════════════════════
+function emailWrap(body){return `<div style="font-family:Arial,sans-serif;max-width:560px;"><div style="background:#1a1f36;padding:16px 20px;border-radius:8px 8px 0 0;display:flex;align-items:center;gap:10px;"><span style="background:#e85d26;border-radius:6px;padding:4px 10px;color:#fff;font-weight:800;font-size:16px;">FIXit</span><span style="color:rgba(255,255,255,.7);font-size:12px;">Issue & Task Tracker</span></div><div style="border:1.5px solid #e2e4ef;border-top:none;border-radius:0 0 8px 8px;padding:20px;">${body}<div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e4ef;font-size:11px;color:#9096b4;">This is an automated message from FIXit. Do not reply to this email.</div></div></div>`;}
+function buildApprovalEmail(u){return emailWrap(`<p style="color:#5a5f7a;font-size:13px;">Hi <strong>${esc(SUPER_ADMIN_NAME)}</strong>,</p><p style="color:#5a5f7a;font-size:13px;margin-top:10px;">A new account registration requires your approval:</p><table style="margin:14px 0;border-collapse:collapse;font-size:12px;width:100%;"><tr><td style="padding:6px 10px;background:#f4f3ef;border-radius:4px;font-weight:600;color:#5a5f7a;width:110px;">Name</td><td style="padding:6px 10px;color:#1a1f36;font-weight:600;">${esc(u.displayName)}</td></tr><tr><td style="padding:6px 10px;font-weight:600;color:#5a5f7a;">Email</td><td style="padding:6px 10px;color:#1a1f36;">${esc(u.email)}</td></tr><tr><td style="padding:6px 10px;background:#f4f3ef;font-weight:600;color:#5a5f7a;">Reason</td><td style="padding:6px 10px;color:#1a1f36;">${esc(u.reason||'—')}</td></tr><tr><td style="padding:6px 10px;font-weight:600;color:#5a5f7a;">Requested</td><td style="padding:6px 10px;color:#1a1f36;">${fmtDT(u.createdAt)}</td></tr></table><p style="color:#5a5f7a;font-size:13px;">Please log in to FIXit → User Management to approve or reject this request.</p><p class="ep-sig">FIXit System · Auto-notification to ${SUPER_ADMIN_EMAIL}</p>`);}
+function buildApprovedEmail(u){return emailWrap(`<p style="color:#5a5f7a;font-size:13px;">Hi <strong>${esc(u.displayName)}</strong>,</p><p style="color:#0d9e6e;font-size:15px;font-weight:700;margin:12px 0;">✓ Your account has been approved!</p><p style="color:#5a5f7a;font-size:13px;">You can now sign in to FIXit using your registered email and password.</p><p style="color:#5a5f7a;font-size:13px;margin-top:8px;">Your password will be valid for <strong>90 days</strong>. You will receive reminders at 30, 14, and 7 days before expiry.</p><p class="ep-sig">Approved by ${SUPER_ADMIN_NAME} · ${SUPER_ADMIN_EMAIL}</p>`);}
+function buildStatusEmail(u,status){const msgs={hold:'Your account has been placed <strong>on hold</strong>. You will not be able to sign in until it is reactivated.',suspended:'Your account has been <strong>suspended</strong>. Please contact the administrator for more information.',active:'Your account has been <strong>reactivated</strong>. You can now sign in normally.'};return emailWrap(`<p style="color:#5a5f7a;font-size:13px;">Hi <strong>${esc(u.displayName)}</strong>,</p><p style="color:#5a5f7a;font-size:13px;margin-top:10px;">${msgs[status]||'Your account status has been updated.'}</p><p style="color:#5a5f7a;font-size:12px;margin-top:10px;">If you believe this is an error, contact: <strong>${SUPER_ADMIN_EMAIL}</strong></p><p class="ep-sig">FIXit Administrator · ${SUPER_ADMIN_EMAIL}</p>`);}
+function buildPwWarningEmail(u,daysLeft){return emailWrap(`<p style="color:#5a5f7a;font-size:13px;">Hi <strong>${esc(u.displayName)}</strong>,</p><p style="color:#d97706;font-size:15px;font-weight:700;margin:12px 0;">⚠ Password Expiring in ${daysLeft} Day${daysLeft===1?'':'s'}</p><p style="color:#5a5f7a;font-size:13px;">Your FIXit password will expire in <strong>${daysLeft} days</strong>. Please update your password by signing in and changing it before it expires.</p><p style="color:#5a5f7a;font-size:13px;margin-top:8px;">If your password expires, you will be required to set a new one on next login.</p><p class="ep-sig">FIXit Security · ${new Date().toLocaleDateString()}</p>`);}
+function buildPwResetEmail(u){return emailWrap(`<p style="color:#5a5f7a;font-size:13px;">Hi <strong>${esc(u.displayName)}</strong>,</p><p style="color:#ef4444;font-size:14px;font-weight:700;margin:12px 0;">🔑 Password Reset Required</p><p style="color:#5a5f7a;font-size:13px;">An administrator has requested that you reset your FIXit password. You will be prompted to set a new password on your next login.</p><p class="ep-sig">FIXit Administrator · ${SUPER_ADMIN_EMAIL}</p>`);}
+
+function logEmail(entry){emailLog=[entry,...emailLog].slice(0,100);localStorage.setItem(LS_EMAILLOG,JSON.stringify(emailLog));}
+function showEmailPreview(html,subject){
+  document.getElementById('emailPreviewContent').innerHTML=`<div class="email-preview"><div class="ep-from">From: noreply@fixit.internal &nbsp;|&nbsp; To: (recipient) &nbsp;|&nbsp; Subject: ${esc(subject)}</div>${html}</div>`;
+  document.getElementById('emailPreviewOverlay').style.display='flex';
+}
+
+// ══ REGION SELECTS ═══════════════════════════════════════
+function rebuildRegionSelects(){
+  const allowed=allowedRegionNames();
+  const fr=document.getElementById('fRegion');
+  const curF=fr.value;
+  fr.innerHTML='<option value="">All Regions</option>'+allowed.map(n=>`<option${n===curF?' selected':''}>${esc(n)}</option>`).join('');
+  const fm=document.getElementById('f-region');
+  if(fm){fm.innerHTML='<option value="">— Select Region —</option>'+allowed.map(n=>{const reg=getRegion(n);return `<option value="${esc(n)}">${esc(n)}${reg?' ['+reg.code+']':''}</option>`;}).join('');}
+}
+function getRegion(name){return regions.find(r=>r.name===name)||null;}
+
+// ══ SUMMARY ══════════════════════════════════════════════
+function renderSummary(){
+  const vis=getVisibleTasks();
+  const c={Open:0,'In-Progress':0,Stuck:0,Closed:0};
+  vis.forEach(t=>{if(c[t.status]!==undefined)c[t.status]++;});
+  const total=vis.length,pct=total?Math.round(c.Closed/total*100):0;
+  document.getElementById('summaryStrip').innerHTML=`
+    <div class="stat-card total"><div class="stat-icon"><i class="fas fa-layer-group"></i></div><div><div class="stat-num">${total}</div><div class="stat-label">Total</div></div></div>
+    <div class="stat-card open"><div class="stat-icon"><i class="fas fa-circle-dot"></i></div><div><div class="stat-num">${c.Open}</div><div class="stat-label">Open</div></div></div>
+    <div class="stat-card prog"><div class="stat-icon"><i class="fas fa-spinner"></i></div><div><div class="stat-num">${c['In-Progress']}</div><div class="stat-label">In-Progress</div></div></div>
+    <div class="stat-card stuck"><div class="stat-icon"><i class="fas fa-triangle-exclamation"></i></div><div><div class="stat-num">${c.Stuck}</div><div class="stat-label">Stuck</div></div></div>
+    <div class="stat-card closed"><div class="stat-icon"><i class="fas fa-check-circle"></i></div><div><div class="stat-num">${c.Closed}</div><div class="stat-label">Closed (${pct}%)</div></div></div>`;
+}
+function getVisibleTasks(){
+  const allowed=allowedRegionNames();
+  return tasks.filter(t=>currentUser&&(currentUser.isAdmin||allowed.includes(t.region)));
+}
+
+// ══ TABLE ════════════════════════════════════════════════
+function renderTable(){
+  const q=document.getElementById('searchQ').value.toLowerCase();
+  const frv=document.getElementById('fRegion').value;
+  const fsv=document.getElementById('fStatus').value;
+  const fpv=document.getElementById('fPriority').value;
+  let rows=getVisibleTasks().filter(t=>{
+    const mq=!q||t.title.toLowerCase().includes(q)||(t.notes||'').toLowerCase().includes(q)||t.id.toLowerCase().includes(q)||(t.owner||'').toLowerCase().includes(q);
+    return mq&&(!frv||t.region===frv)&&(!fsv||t.status===fsv)&&(!fpv||t.priority===fpv);
+  });
+  const pO={Critical:4,High:3,Medium:2,Low:1},sO={Open:4,'In-Progress':3,Stuck:2,Closed:1};
+  rows.sort((a,b)=>{let av=a[sortCol]||'',bv=b[sortCol]||'';if(sortCol==='priority'){av=pO[av]||0;bv=pO[bv]||0;}if(sortCol==='status'){av=sO[av]||0;bv=sO[bv]||0;}return av<bv?-sortDir:av>bv?sortDir:0;});
+  document.querySelectorAll('thead th[data-col]').forEach(th=>{th.classList.remove('sorted');const si=th.querySelector('.si');if(si)si.className='fas fa-sort si';});
+  const ath=document.querySelector(`thead th[data-col="${sortCol}"]`);
+  if(ath){ath.classList.add('sorted');const si=ath.querySelector('.si');if(si)si.className=`fas fa-sort-${sortDir===1?'up':'down'} si`;}
+  const tbody=document.getElementById('tbody');
+  if(!rows.length){tbody.innerHTML=`<tr><td colspan="12"><div class="empty-state"><i class="fas fa-inbox"></i><p>No tasks found.</p></div></td></tr>`;return;}
+  tbody.innerHTML=rows.map(t=>buildRow(t)).join('');
+}
+function buildRow(t){
+  const sc={Open:'s-open','In-Progress':'s-prog',Stuck:'s-stuck',Closed:'s-closed'}[t.status]||'s-open';
+  const pc={Low:'p-low',Medium:'p-med',High:'p-high',Critical:'p-crit'}[t.priority]||'p-low';
+  const ow=t.owner?t.owner.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase():'?';
+  const dur=(t.startTime&&t.closeTime)?calcDur(t.startTime,t.closeTime):'—';
+  const reg=getRegion(t.region);
+  const ac=t.attachments?t.attachments.length:0;
+  const thumbHtml=ac>0?`<div class="thumb-row" id="thumbs-${t.id}"><span style="font-size:.66rem;color:var(--text3);">${ac}f</span></div>`:'<span style="color:var(--text3);font-size:.66rem;">—</span>';
+  return `<tr onclick="openDetail('${t.id}')">
+    <td class="tid">${esc(t.id)}</td>
+    <td><span class="ttitle${t.status==='Closed'?' closed':''}">${esc(t.title)}</span></td>
+    <td>${reg?`<span class="region-pill">${esc(reg.code)}</span>`:'<span style="color:var(--text3)">—</span>'}</td>
+    <td>${t.owner?`<div style="display:flex;align-items:center;gap:5px;"><div class="owner-av">${esc(ow)}</div><span class="hide-md" style="font-size:.75rem;">${esc(t.owner)}</span></div>`:'<span style="color:var(--text3)">—</span>'}</td>
+    <td><span class="badge ${sc}">${t.status}</span></td>
+    <td><span class="badge ${pc}">${t.priority}</span></td>
+    <td class="hide-md" style="font-size:.72rem;color:var(--text2);">${t.startTime?fmtDT(t.startTime):'—'}</td>
+    <td class="hide-md" style="font-size:.72rem;color:var(--text2);">${t.closeTime?fmtDT(t.closeTime):'—'}</td>
+    <td class="hide-md">${dur!=='—'?`<span class="dur-badge">${dur}</span>`:'<span style="color:var(--text3)">—</span>'}</td>
+    <td class="hide-md"><div class="notes-short">${esc(t.notes||'')}</div></td>
+    <td class="hide-md">${thumbHtml}</td>
+    <td onclick="event.stopPropagation()"><div class="row-acts">
+      <button class="btn btn-outline btn-icon btn-xs" onclick="editTask('${t.id}')" title="Edit"><i class="fas fa-pen"></i></button>
+      <button class="btn btn-success btn-icon btn-xs" onclick="closeIssue('${t.id}')" title="Close"><i class="fas fa-check"></i></button>
+      <button class="btn btn-danger btn-icon btn-xs" onclick="deleteTask('${t.id}')" title="Delete"><i class="fas fa-trash"></i></button>
+    </div></td>
+  </tr>`;
+}
+async function loadThumbs(){
+  for(const t of getVisibleTasks()){
+    if(!t.attachments||!t.attachments.length)continue;
+    const el=document.getElementById(`thumbs-${t.id}`);if(!el)continue;
+    let html='';
+    for(let i=0;i<Math.min(3,t.attachments.length);i++){const rec=await idbGet(t.attachments[i]);if(rec&&rec.type.startsWith('image/'))html+=`<img class="thumb" src="${rec.dataURL}" onclick="openLB('${rec.dataURL}')" title="${esc(rec.name)}">`;}
+    if(t.attachments.length>3)html+=`<div class="more-badge">+${t.attachments.length-3}</div>`;
+    if(html)el.innerHTML=html;
+  }
+}
+function sortBy(col){if(sortCol===col)sortDir*=-1;else{sortCol=col;sortDir=1;}renderTable();}
+
+// ══ TASK CRUD ════════════════════════════════════════════
+function nextIdForCode(code){if(regionCtrs[code]===undefined)regionCtrs[code]=0;regionCtrs[code]++;return `${code}-FIX-${String(regionCtrs[code]).padStart(3,'0')}`;}
+
+function openNewTask(){
+  editId=null;pendingFiles=[];
+  document.getElementById('taskModalTitle').textContent='New Task';
+  document.getElementById('f-title').value='';
+  document.getElementById('f-owner').value=currentUser?currentUser.displayName:'';
+  document.getElementById('f-status').value='Open';
+  document.getElementById('f-priority').value='Medium';
+  document.getElementById('f-start').value=nowLocal();
+  document.getElementById('f-close').value='';
+  document.getElementById('f-notes').value='';
+  rebuildRegionSelects();
+  document.getElementById('prevGrid').innerHTML='';
+  handleStatusChange();
+  document.getElementById('taskOverlay').style.display='flex';
+  setTimeout(()=>document.getElementById('f-title').focus(),60);
+}
+async function editTask(id){
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  editId=id;pendingFiles=[];
+  document.getElementById('taskModalTitle').textContent=`Edit — ${id}`;
+  rebuildRegionSelects();
+  document.getElementById('f-title').value=t.title;
+  document.getElementById('f-owner').value=t.owner||'';
+  document.getElementById('f-status').value=t.status;
+  document.getElementById('f-priority').value=t.priority;
+  document.getElementById('f-start').value=t.startTime||'';
+  document.getElementById('f-close').value=t.closeTime||'';
+  document.getElementById('f-notes').value=t.notes||'';
+  document.getElementById('f-region').value=t.region||'';
+  handleStatusChange();
+  if(t.attachments&&t.attachments.length){for(const aid of t.attachments){const rec=await idbGet(aid);if(rec)pendingFiles.push({id:rec.id,name:rec.name,type:rec.type,dataURL:rec.dataURL,existing:true});}}
+  renderPreviews();
+  document.getElementById('taskOverlay').style.display='flex';
+}
+function handleStatusChange(){
+  const s=document.getElementById('f-status').value,show=s==='Closed';
+  document.getElementById('closeGrp').style.display=show?'':'none';
+  if(!show)document.getElementById('durPrev').style.display='none';else refreshDurPreview();
+}
+function refreshDurPreview(){
+  const s=document.getElementById('f-start').value,c=document.getElementById('f-close').value,g=document.getElementById('durPrev');
+  if(s&&c){g.style.display='';document.getElementById('durPrevTxt').textContent=calcDur(s,c);}else g.style.display='none';
+}
+async function saveTask(){
+  const title=document.getElementById('f-title').value.trim();
+  if(!title){toast('Task title is required.','err');document.getElementById('f-title').focus();return;}
+  const regionName=document.getElementById('f-region').value;
+  if(!regionName){toast('Please select a region.','err');document.getElementById('f-region').focus();return;}
+  const status=document.getElementById('f-status').value;
+  const closeTime=status==='Closed'?document.getElementById('f-close').value:'';
+  const attachIds=[];
+  for(const f of pendingFiles){
+    if(f.existing){attachIds.push(f.id);continue;}
+    const aid=`${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    await idbPut({id:aid,name:f.name,type:f.type,dataURL:f.dataURL});
+    attachIds.push(aid);
+  }
+  const now=new Date().toISOString();
+  let updatedId;
+  if(editId){
+    const idx=tasks.findIndex(t=>t.id===editId);if(idx===-1)return;
+    const old=tasks[idx],log=[...(old.log||[])];
+    if(old.status!==status)log.push({ts:now,msg:`Status changed: ${old.status} → ${status}`,by:currentUser.displayName});
+    if((old.owner||'')!==(document.getElementById('f-owner').value.trim()))log.push({ts:now,msg:`Owner changed: ${old.owner||'—'} → ${document.getElementById('f-owner').value.trim()||'—'}`,by:currentUser.displayName});
+    if((old.notes||'')!==document.getElementById('f-notes').value.trim())log.push({ts:now,msg:'Notes updated.',by:currentUser.displayName});
+    if(status==='Closed'&&old.status!=='Closed')log.push({ts:now,msg:`Issue closed by ${currentUser.displayName}.`,by:currentUser.displayName});
+    log.push({ts:now,msg:`Edited by ${currentUser.displayName}.`,by:currentUser.displayName});
+    const removed=(old.attachments||[]).filter(id=>!attachIds.includes(id));
+    for(const id of removed)await idbDel(id);
+    tasks[idx]={...old,title,region:regionName,owner:document.getElementById('f-owner').value.trim(),status,priority:document.getElementById('f-priority').value,startTime:document.getElementById('f-start').value,closeTime,notes:document.getElementById('f-notes').value.trim(),attachments:attachIds,log,updatedAt:now,updatedBy:currentUser.displayName};
+    updatedId=editId;
+    toast('Task updated!','ok');
+  }else{
+    const reg=getRegion(regionName);
+    const code=reg?reg.code:'GEN';
+    const id=nextIdForCode(code);
+    tasks.unshift({id,title,region:regionName,owner:document.getElementById('f-owner').value.trim(),status,priority:document.getElementById('f-priority').value,startTime:document.getElementById('f-start').value,closeTime,notes:document.getElementById('f-notes').value.trim(),attachments:attachIds,log:[{ts:now,msg:`Task created by ${currentUser.displayName} in ${regionName}.`,by:currentUser.displayName}],createdAt:now,updatedAt:now,createdBy:currentUser.displayName});
+    updatedId=id;
+    toast(`Created: ${id}`,'ok');
+  }
+  save(true, updatedId);
+  closeModal('taskOverlay');renderSummary();renderTable();setTimeout(loadThumbs,120);
+}
+function closeIssue(id){
+  const t=tasks.find(x=>x.id===id);if(!t||t.status==='Closed')return;
+  const now=new Date().toISOString();
+  t.status='Closed';t.closeTime=t.closeTime||nowLocal();
+  t.log=[...(t.log||[]),{ts:now,msg:`Issue closed (quick action) by ${currentUser.displayName}.`,by:currentUser.displayName}];
+  t.updatedAt=now;t.updatedBy=currentUser.displayName;
+  save(true,id);renderSummary();renderTable();toast('Issue closed.','ok');
+}
+function deleteTask(id){
+  const t=tasks.find(x=>x.id===id);
+  openConfirm('Delete Task?',`"${t?t.title:id}" will be permanently deleted.`,async()=>{
+    const t2=tasks.find(x=>x.id===id);if(t2&&t2.attachments)for(const aid of t2.attachments)await idbDel(aid);
+    tasks=tasks.filter(x=>x.id!==id);save(true);renderSummary();renderTable();toast('Task deleted.','ok');
+  },'Delete');
+}
+
+// ══ DETAIL MODAL ═════════════════════════════════════════
+async function openDetail(id){
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  detailTaskId=id;
+  document.getElementById('detailTitle').textContent=`${t.id} — ${t.title}`;
+  document.getElementById('detailEditBtn').onclick=()=>{closeModal('detailOverlay');editTask(id);};
+  activeTab=0;await renderDetailTabs(t);
+  document.getElementById('detailOverlay').style.display='flex';
+}
+async function renderDetailTabs(t){
+  const sc={Open:'s-open','In-Progress':'s-prog',Stuck:'s-stuck',Closed:'s-closed'}[t.status]||'s-open';
+  const pc={Low:'p-low',Medium:'p-med',High:'p-high',Critical:'p-crit'}[t.priority]||'p-low';
+  const reg=getRegion(t.region);const dur=(t.startTime&&t.closeTime)?calcDur(t.startTime,t.closeTime):'—';
+  document.getElementById('tabPane0').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:13px;">
+    <div><div class="lbl">Task ID</div><div style="margin-top:4px;font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;color:var(--orange);">${esc(t.id)}</div></div>
+    <div><div class="lbl">Region</div><div style="margin-top:4px;">${reg?`<span class="region-pill">${esc(reg.code)}</span> <span style="font-size:.8rem;">${esc(t.region)}</span>`:'—'}</div></div>
+    <div><div class="lbl">Status</div><div style="margin-top:4px;"><span class="badge ${sc}">${t.status}</span></div></div>
+    <div><div class="lbl">Priority</div><div style="margin-top:4px;"><span class="badge ${pc}">${t.priority}</span></div></div>
+    <div><div class="lbl">Owner</div><div style="margin-top:3px;font-size:.86rem;">${esc(t.owner||'—')}</div></div>
+    <div><div class="lbl">Created By</div><div style="margin-top:3px;font-size:.8rem;color:var(--text2);">${esc(t.createdBy||'—')}</div></div>
+    <div><div class="lbl">Start Time</div><div style="margin-top:3px;font-size:.82rem;color:var(--text2);">${t.startTime?fmtDT(t.startTime):'—'}</div></div>
+    <div><div class="lbl">Close Time</div><div style="margin-top:3px;font-size:.82rem;color:var(--text2);">${t.closeTime?fmtDT(t.closeTime):'—'}</div></div>
+    <div><div class="lbl">Duration</div><div style="margin-top:3px;">${dur!=='—'?`<span class="dur-badge">${dur}</span>`:'—'}</div></div>
+    <div><div class="lbl">Last Updated By</div><div style="margin-top:3px;font-size:.78rem;color:var(--text3);">${esc(t.updatedBy||'—')}</div></div>
+    <div style="grid-column:1/-1;"><div class="lbl">Notes</div><div style="margin-top:6px;background:var(--bg);border-radius:var(--r);padding:11px;font-size:.84rem;line-height:1.65;white-space:pre-wrap;">${esc(t.notes||'No notes.')}</div></div>
+  </div>`;
+  const log=(t.log||[]).slice().reverse();
+  document.getElementById('tabPane1').innerHTML=log.length?`<ul class="log-list">${log.map(e=>`<li class="log-item"><div class="log-dot"></div><div><div class="log-ts">${fmtDT(e.ts)}${e.by?` · <strong>${esc(e.by)}</strong>`:''}</div><div class="log-msg">${esc(e.msg)}</div></div></li>`).join('')}</ul>`:'<p style="color:var(--text3);text-align:center;padding:22px;font-size:.83rem;">No activity yet.</p>';
+  const aids=t.attachments||[];
+  if(!aids.length){document.getElementById('tabPane2').innerHTML='<p style="color:var(--text3);text-align:center;padding:22px;font-size:.83rem;">No attachments.</p>';}
+  else{let html='<div style="display:flex;flex-wrap:wrap;gap:11px;">';for(const aid of aids){const rec=await idbGet(aid);if(!rec)continue;if(rec.type.startsWith('image/')){html+=`<div><img src="${rec.dataURL}" style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:1.5px solid var(--border);cursor:pointer;" onclick="openLB('${rec.dataURL}')" title="${esc(rec.name)}"><div style="font-size:.66rem;color:var(--text3);text-align:center;margin-top:3px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(rec.name)}</div></div>`;}else{html+=`<a href="${rec.dataURL}" download="${rec.name}" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--text2);"><div style="width:58px;height:58px;background:var(--bg2);border-radius:8px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:var(--text3);"><i class="fas fa-file"></i></div><div style="font-size:.66rem;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(rec.name)}</div></a>`;}}html+='</div>';document.getElementById('tabPane2').innerHTML=html;}
+  switchTab(activeTab);
+}
+function switchTab(i){activeTab=i;[0,1,2].forEach(j=>{document.getElementById(`tab${j}`).classList.toggle('active',j===i);document.getElementById(`tabPane${j}`).style.display=j===i?'':'none';});}
+
+// ══ FILES ════════════════════════════════════════════════
+function dz_over(e){e.preventDefault();document.getElementById('dropZone').classList.add('over');}
+function dz_leave(){document.getElementById('dropZone').classList.remove('over');}
+function dz_drop(e){e.preventDefault();document.getElementById('dropZone').classList.remove('over');processFiles(e.dataTransfer.files);}
+function handleFiles(e){processFiles(e.target.files);e.target.value='';}
+function processFiles(fl){Array.from(fl).forEach(f=>{const r=new FileReader();r.onload=ev=>{pendingFiles.push({name:f.name,type:f.type,dataURL:ev.target.result,existing:false});renderPreviews();};r.readAsDataURL(f);});}
+function renderPreviews(){document.getElementById('prevGrid').innerHTML=pendingFiles.map((f,i)=>f.type.startsWith('image/')?`<div class="prev-item"><img src="${f.dataURL}" title="${esc(f.name)}"><div class="prev-del" onclick="removePending(${i})"><i class="fas fa-times"></i></div></div>`:`<div style="position:relative;"><div style="display:flex;align-items:center;gap:5px;background:var(--bg2);border-radius:6px;padding:3px 8px;font-size:.7rem;color:var(--text2);"><i class="fas fa-file" style="color:var(--text3);"></i>${esc(f.name)}<span class="prev-del" style="position:static;width:14px;height:14px;font-size:7px;" onclick="removePending(${i})"><i class="fas fa-times"></i></span></div></div>`).join('');}
+function removePending(i){pendingFiles.splice(i,1);renderPreviews();}
+
+// ══ LIGHTBOX ═════════════════════════════════════════════
+function openLB(src){document.getElementById('lbImg').src=src;document.getElementById('lightbox').style.display='flex';}
+function closeLB(){document.getElementById('lightbox').style.display='none';}
+
+// ══ USER MANAGEMENT MODAL ════════════════════════════════
+function openUsers(){renderUserModal();document.getElementById('userOverlay').style.display='flex';}
+function switchUserTab(i){
+  activeUserTab=i;
+  [0,1,2,3].forEach(j=>{document.getElementById(`utab${j}`).classList.toggle('active',j===i);document.getElementById(`utabPane${j}`).style.display=j===i?'':'none';});
+  renderUserModal();
+}
+function renderUserModal(){
+  const pending=users.filter(u=>u.status==='pending');
+  const active=users.filter(u=>u.status==='active');
+  const inactive=users.filter(u=>u.status==='suspended'||u.status==='hold');
+  // Badge on pending tab
+  document.getElementById('utab0').innerHTML=`Pending Approval${pending.length?` <span style="background:var(--orange);color:#fff;border-radius:10px;padding:1px 7px;font-size:.65rem;font-weight:800;">${pending.length}</span>`:''}`;
+
+  // Pane 0: Pending
+  document.getElementById('utabPane0').innerHTML=pending.length?pending.map(u=>userRowHtml(u,true)).join(''):`<div style="text-align:center;padding:28px;color:var(--text3);font-size:.84rem;"><i class="fas fa-check-circle" style="color:var(--open);font-size:1.5rem;display:block;margin-bottom:8px;"></i>No pending approvals.</div>`;
+  // Pane 1: Active
+  document.getElementById('utabPane1').innerHTML=active.map(u=>userRowHtml(u,false)).join('');
+  // Pane 2: Inactive
+  document.getElementById('utabPane2').innerHTML=inactive.length?inactive.map(u=>userRowHtml(u,false)).join(''):`<div style="text-align:center;padding:28px;color:var(--text3);font-size:.84rem;">No suspended or on-hold accounts.</div>`;
+  // Pane 3: Email Log
+  document.getElementById('utabPane3').innerHTML=renderEmailLog();
+  // Keep only active pane visible
+  [0,1,2,3].forEach(j=>document.getElementById(`utabPane${j}`).style.display=j===activeUserTab?'':'none');
+}
+function userRowHtml(u,isPending){
+  const initials=u.displayName.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const pwDays=daysSince(u.pwSetAt);
+  const pwLeft=PW_EXPIRY_DAYS-pwDays;
+  const pwClass=pwLeft<=7?'pw-exp':pwLeft<=14?'pw-warn':'pw-ok';
+  const pwLabel=u.status==='active'?`<span class="pw-days ${pwClass}">${pwLeft>0?pwLeft+'d left':'EXPIRED'}</span>`:'';
+  let actions='';
+  if(isPending){
+    actions=`<button class="btn btn-success btn-xs" onclick="approveUser('${u.email}')"><i class="fas fa-check"></i> Approve</button>
+      <button class="btn btn-danger btn-xs" onclick="rejectUser('${u.email}')"><i class="fas fa-times"></i> Reject</button>`;
+  } else if(!u.isAdmin){
+    actions=`<button class="btn btn-outline btn-xs" onclick="openAssignRegions('${u.email}')" title="Assign Regions"><i class="fas fa-globe"></i></button>`;
+    if(u.status==='active'){
+      actions+=`<button class="btn btn-purple btn-xs" onclick="setUserStatus('${u.email}','hold')" title="Put on Hold"><i class="fas fa-pause"></i></button>
+        <button class="btn btn-danger btn-xs" onclick="setUserStatus('${u.email}','suspended')" title="Suspend"><i class="fas fa-ban"></i></button>
+        <button class="btn btn-warn btn-xs" onclick="resetUserPw('${u.email}')" title="Force Password Reset"><i class="fas fa-key"></i></button>`;
+    } else {
+      actions+=`<button class="btn btn-success btn-xs" onclick="setUserStatus('${u.email}','active')" title="Reactivate"><i class="fas fa-play"></i> Reactivate</button>`;
+    }
+    actions+=`<button class="btn btn-danger btn-xs" onclick="deleteUser('${u.email}')" title="Delete User"><i class="fas fa-trash"></i></button>`;
+  }
+  const statusPill={active:'sp-active',pending:'sp-pending',suspended:'sp-suspended',hold:'sp-hold',expired:'sp-expired'}[u.status]||'sp-pending';
+  const reason=u.reason?`<div style="font-size:.7rem;color:var(--text3);margin-top:3px;font-style:italic;">${esc(u.reason)}</div>`:'';
+  return `<div class="urow">
+    <div class="urow-left">
+      <div class="uav ${u.status}">${initials}</div>
+      <div class="uinfo">
+        <div class="uname-row">
+          <span class="uname-txt">${esc(u.displayName)}</span>
+          ${u.isAdmin?'<span style="font-size:.6rem;color:var(--gold);"><i class="fas fa-crown"></i> Super Admin</span>':''}
+          <span class="status-pill ${statusPill}" style="padding:2px 8px;font-size:.64rem;">${u.status}</span>
+          ${pwLabel}
+        </div>
+        <div class="uemail"><i class="fas fa-envelope" style="font-size:.58rem;margin-right:3px;"></i>${esc(u.email)}</div>
+        ${reason}
+        <div class="urglist">${u.isAdmin?'<span class="ureg" style="color:var(--gold);">All Regions</span>':u.regions.map(r=>`<span class="ureg">${esc(r)}</span>`).join('')||'<span class="ureg" style="color:var(--text3);">No regions</span>'}</div>
+        <div style="font-size:.66rem;color:var(--text3);margin-top:3px;">Registered: ${fmtDT(u.createdAt)} · Pw set: ${fmtDT(u.pwSetAt)}</div>
+      </div>
+    </div>
+    <div class="urow-acts">${actions}</div>
+  </div>`;
+}
+function rejectUser(email){
+  openConfirm('Reject & Delete?',`This will permanently delete the pending account for ${email}.`,()=>{
+    const now=new Date().toISOString();
+    const u=users.find(x=>x.email===email);
+    if(u){
+      const emailHtml=buildStatusEmail({...u},'rejected');
+      logEmail({to:email,subject:'[FIXit] Account Request Rejected',body:emailHtml,ts:now,type:'rejection',userId:email});
+    }
+    users=users.filter(u=>u.email!==email);
+    saveUsers();renderUserModal();toast('Account rejected and removed.','warn');
+  },'Reject');
+}
+function deleteUser(email){
+  const u=users.find(x=>x.email===email);
+  if(u&&u.isAdmin){toast('Cannot delete Super Admin.','err');return;}
+  openConfirm('Delete User?',`"${u?u.displayName:email}" will be permanently removed.`,()=>{users=users.filter(x=>x.email!==email);saveUsers();renderUserModal();toast('User deleted.','ok');});
+}
+function renderEmailLog(){
+  if(!emailLog.length)return '<div style="text-align:center;padding:28px;color:var(--text3);font-size:.84rem;">No emails logged yet.</div>';
+  const typeIcons={approval_request:'fa-user-clock',approval_granted:'fa-check-circle',status_change:'fa-toggle-on',pw_warning:'fa-triangle-exclamation',pw_reset:'fa-key',rejection:'fa-times-circle'};
+  const typeColors={approval_request:'var(--stuck)',approval_granted:'var(--open)',status_change:'var(--prog)',pw_warning:'var(--high)',pw_reset:'var(--med)',rejection:'var(--high)'};
+  return emailLog.map(e=>`
+    <div style="display:flex;gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r);margin-bottom:7px;background:var(--bg);cursor:pointer;" onclick="showEmailPreview(${JSON.stringify(e.body).replace(/'/g,"&#39;")},${JSON.stringify(e.subject)})">
+      <div style="width:28px;height:28px;border-radius:50%;background:rgba(232,93,38,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="fas ${typeIcons[e.type]||'fa-envelope'}" style="font-size:.75rem;color:${typeColors[e.type]||'var(--orange)'};"></i>
+      </div>
+      <div style="min-width:0;">
+        <div style="font-size:.78rem;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(e.subject)}</div>
+        <div style="font-size:.68rem;color:var(--text3);">To: ${esc(e.to)} · ${fmtDT(e.ts)}</div>
+      </div>
+      <i class="fas fa-eye" style="color:var(--text3);font-size:.75rem;margin-left:auto;align-self:center;"></i>
+    </div>`).join('');
+}
+
+// ══ ASSIGN REGIONS ════════════════════════════════════════
+function openAssignRegions(email){
+  assigningUserId=email;
+  const u=users.find(x=>x.email===email);
+  document.getElementById('assignRegionUser').innerHTML=`<i class="fas fa-user" style="color:var(--orange);margin-right:5px;"></i>${esc(u.displayName)} <span style="color:var(--text3);font-size:.78rem;">(${esc(email)})</span>`;
+  document.getElementById('assignRegionList').innerHTML=regions.map(r=>`
+    <label style="display:flex;align-items:center;gap:6px;font-size:.8rem;cursor:pointer;background:var(--bg2);padding:5px 10px;border-radius:var(--r);border:1.5px solid ${u.regions.includes(r.name)?'var(--orange)':'var(--border)'};">
+      <input type="checkbox" value="${esc(r.name)}" ${u.regions.includes(r.name)?'checked':''} style="accent-color:var(--orange);">
+      <span class="region-code-pill">${esc(r.code)}</span> ${esc(r.name)}
+    </label>`).join('');
+  document.getElementById('assignRegionOverlay').style.display='flex';
+}
+function saveAssignedRegions(){
+  const idx=users.findIndex(u=>u.email===assigningUserId);if(idx===-1)return;
+  const checked=Array.from(document.getElementById('assignRegionList').querySelectorAll('input:checked')).map(el=>el.value);
+  users[idx].regions=checked;
+  saveUsers();closeModal('assignRegionOverlay');renderUserModal();toast('Regions updated.','ok');
+}
+
+// ══ REGION MANAGER ════════════════════════════════════════
+function openRegions(){renderRegionList();document.getElementById('regionOverlay').style.display='flex';}
+function renderRegionList(){
+  const ul=document.getElementById('regionList');
+  ul.innerHTML=regions.map((r,i)=>`
+    <div class="region-row">
+      <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+        <span class="region-code-pill">${esc(r.code)}</span>
+        <span style="font-weight:500;font-size:.87rem;">${esc(r.name)}</span>
+        <span style="font-size:.66rem;color:var(--text3);">${tasks.filter(t=>t.region===r.name).length} tasks</span>
+      </div>
+      <div style="display:flex;gap:5px;">
+        <button class="btn btn-outline btn-xs" onclick="editRegion(${i})"><i class="fas fa-pen"></i></button>
+        <button class="btn btn-danger btn-xs" onclick="deleteRegion(${i})"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>`).join('');
+}
+function addRegion(){
+  const name=document.getElementById('newRegionName').value.trim();
+  const code=document.getElementById('newRegionCode').value.trim().toUpperCase();
+  if(!name||!code){toast('Both name and code required.','warn');return;}
+  if(regions.find(r=>r.name===name)){toast('Name already exists.','warn');return;}
+  if(regions.find(r=>r.code===code)){toast('Code already in use.','warn');return;}
+  regions.push({name,code});regionCtrs[code]=0;
+  save();rebuildRegionSelects();renderRegionList();
+  document.getElementById('newRegionName').value='';document.getElementById('newRegionCode').value='';
+  toast(`Region ${name} [${code}] added.`,'ok');
+}
+function editRegion(i){
+  const r=regions[i];const name=prompt('Edit region name:',r.name);
+  if(!name||name.trim()===r.name)return;
+  const trimmed=name.trim();
+  if(regions.find((x,j)=>x.name===trimmed&&j!==i)){toast('Name exists.','warn');return;}
+  tasks.forEach(t=>{if(t.region===r.name)t.region=trimmed;});
+  users.forEach(u=>{const idx=u.regions.indexOf(r.name);if(idx>-1)u.regions[idx]=trimmed;});
+  regions[i].name=trimmed;
+  save();rebuildRegionSelects();renderRegionList();renderTable();toast('Region renamed.','ok');
+}
+function deleteRegion(i){
+  openConfirm('Delete Region?',`"${regions[i].name}" will be removed.`,()=>{
+    const code=regions[i].code;
+    tasks.forEach(t=>{if(t.region===regions[i].name)t.region='';});
+    users.forEach(u=>{u.regions=u.regions.filter(r=>r!==regions[i].name);});
+    delete regionCtrs[code];regions.splice(i,1);
+    save();rebuildRegionSelects();renderRegionList();renderTable();renderSummary();toast('Region deleted.','ok');
+  });
+}
+
+// ══ CONFIRM ══════════════════════════════════════════════
+function openConfirm(title,msg,cb,btnLabel){document.getElementById('confirmTitle').textContent=title;document.getElementById('confirmMsg').textContent=msg;document.getElementById('confirmOk').textContent=btnLabel||'Confirm';confirmCb=cb;document.getElementById('confirmOverlay').style.display='flex';}
+function runConfirm(){if(confirmCb)confirmCb();closeModal('confirmOverlay');}
+function confirmReset(){
+  openConfirm('Reset ALL Data?','Erases all tasks, regions, users (keeps Super Admin), and attachments.',async()=>{
+    tasks=[];regions=DEFAULT_REGIONS.map(r=>({...r}));
+    users=[{...SUPER_ADMIN_DEFAULT,password:users.find(u=>u.isAdmin)?.password||SUPER_ADMIN_DEFAULT.password}];
+    regionCtrs={};emailLog=[];regions.forEach(r=>{regionCtrs[r.code]=0;});
+    save();await idbClear();rebuildRegionSelects();renderSummary();renderTable();applyUserUI();toast('All data reset.','warn');
+  },'Reset Everything');
+}
+
+// ══ MODAL HELPERS ════════════════════════════════════════
+function closeModal(id){document.getElementById(id).style.display='none';}
+function handleOvClick(e,id){if(e.target===document.getElementById(id))closeModal(id);}
+
+// ══ EXCEL EXPORT ═════════════════════════════════════════
+function exportExcel(){
+  if(!window.XLSX){toast('SheetJS not loaded.','err');return;}
+  const header=['ID','Task Title','Region','Region Code','Owner','Status','Priority','Start Time','Close Time','Duration','Notes','Created By','Last Updated By'];
+  const rows=getVisibleTasks().map(t=>{const reg=getRegion(t.region);return [t.id,t.title,t.region||'',reg?reg.code:'',t.owner||'',t.status,t.priority,t.startTime?fmtDT(t.startTime):'',t.closeTime?fmtDT(t.closeTime):'',(t.startTime&&t.closeTime)?calcDur(t.startTime,t.closeTime):'',t.notes||'',t.createdBy||'',t.updatedBy||''];});
+  const ws=XLSX.utils.aoa_to_sheet([header,...rows]);
+  ws['!cols']=[14,30,18,12,16,12,10,20,20,12,40,16,16].map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'FIXit Tasks');
+  XLSX.writeFile(wb,`fixit_export_${isoDate()}.xlsx`);toast('Excel exported!','ok');
+}
+
+// ══ JSON BACKUP ══════════════════════════════════════════
+function exportJSON(){
+  const data={tasks,regions,regionCtrs,exportedAt:new Date().toISOString(),version:3};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`fixit_backup_${isoDate()}.json`;a.click();URL.revokeObjectURL(url);
+  toast('Tasks backup exported! (Users not included for security)','ok');
+}
+function importJSON(e){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const d=JSON.parse(ev.target.result);if(!Array.isArray(d.tasks))throw new Error();
+      openConfirm('Import Backup?',`Replace tasks with ${d.tasks.length} tasks from backup?`,()=>{
+        tasks=d.tasks;if(d.regions)regions=d.regions;if(d.regionCtrs)regionCtrs=d.regionCtrs;
+        save(true);rebuildRegionSelects();renderSummary();renderTable();toast(`${tasks.length} tasks imported!`,'ok');
+      },'Import');
+    }catch(err){toast('Invalid backup file.','err');}
+  };r.readAsText(file);e.target.value='';
+}
+
+// ══ HELPERS ══════════════════════════════════════════════
+function esc(s){if(!s)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function fmtDT(dt){if(!dt)return '';const d=new Date(dt);if(isNaN(d))return dt;return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'2-digit'})+' '+d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});}
+function nowLocal(){const n=new Date(),p=x=>String(x).padStart(2,'0');return `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}T${p(n.getHours())}:${p(n.getMinutes())}`;}
+function calcDur(s,e){const a=new Date(s),b=new Date(e);if(isNaN(a)||isNaN(b))return '—';let d=Math.max(0,b-a);const dy=Math.floor(d/86400000);d-=dy*86400000;const h=Math.floor(d/3600000);d-=h*3600000;const m=Math.floor(d/60000);if(dy>0)return `${dy}d ${h}h`;if(h>0)return `${h}h ${m}m`;return `${m}m`;}
+function daysSince(isoDate){if(!isoDate)return 0;return Math.floor((Date.now()-new Date(isoDate).getTime())/86400000);}
+function isoDate(){return new Date().toISOString().slice(0,10);}
+
+// ══ TOAST ════════════════════════════════════════════════
+function toast(msg,type='ok'){
+  const icons={ok:'fa-check-circle',err:'fa-times-circle',warn:'fa-triangle-exclamation'};
+  const wrap=document.getElementById('toastWrap'),el=document.createElement('div');
+  el.className=`toast ${type}`;el.innerHTML=`<i class="fas ${icons[type]}"></i> ${msg}`;wrap.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(16px)';el.style.transition='all .3s ease';},2600);
+  setTimeout(()=>el.remove(),3000);
+}
+
+// ══ KEYBOARD ═════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){['taskOverlay','detailOverlay','regionOverlay','userOverlay','assignRegionOverlay','confirmOverlay','emailPreviewOverlay'].forEach(id=>closeModal(id));closeLB();closeNotifPanel();}
+  if(e.key==='n'&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)&&document.getElementById
